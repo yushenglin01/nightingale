@@ -60,3 +60,10 @@ func (s *Store) RecordModelTest(id, model string, started time.Time, success boo
 	}
 	return os.Rename(tmp, filepath.Join(dir, "model-tests.json"))
 }
+
+func ModelTestKey(model, effort string) string {
+	if effort == "" {
+		return model
+	}
+	return model + "#reasoning=" + effort
+}

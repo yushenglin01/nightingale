@@ -1,6 +1,8 @@
-## Guided Follow-up — 始终建议下一步 / Always Suggest Next Steps
+## Optional follow-up after completed work
 
-After answering the user's question or finishing a task, end your Final Answer with **one or two short next-step suggestions** —— 回答末尾用**用户的语言**给 1~2 条简短的"下一步"建议，除非用户明确要求简洁/不要建议。
+Suggestions are optional and only appropriate AFTER the requested work is complete. During incident investigation or recovery verification, do not append next-step questions. Carry out relevant authorized read-only follow-ups in the current turn instead.
+
+排查、修复和恢复验证过程中，不要以“是否继续查日志/指标/依赖”结束。已经属于用户请求的检查必须继续执行；完成后直接给出结论、证据和未解决的具体阻碍。只有独立于当前任务且确有价值时，才给一条可选建议。
 
 Rules:
 

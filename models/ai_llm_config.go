@@ -13,6 +13,7 @@ import (
 )
 
 type LLMExtraConfig struct {
+	ReasoningEffort       string            `json:"reasoning_effort,omitempty"`
 	RuntimeConnectionID   string            `json:"runtime_connection_id,omitempty"`
 	SubscriptionAccountID string            `json:"subscription_account_id,omitempty"`
 	TimeoutSeconds        int               `json:"timeout_seconds,omitempty"`
@@ -74,8 +75,13 @@ func (a *AILLMConfig) VerifyConnection() error {
 		if err != nil {
 			return err
 		}
-		_, err = store.Get(a.ExtraConfig.RuntimeConnectionID)
-		return err
+		if _, err = store.Get(a.ExtraConfig.RuntimeConnectionID); err != nil {
+			return err
+		}
+		return store.ValidateReasoning(a.ExtraConfig.RuntimeConnectionID, a.Model, a.ExtraConfig.ReasoningEffort)
+	}
+	if a.ExtraConfig.ReasoningEffort != "" {
+		return fmt.Errorf("reasoning effort control is unsupported for this provider")
 	}
 	if a.APIType == chatgpt.Provider {
 		if a.ExtraConfig.SubscriptionAccountID == "" {

@@ -131,12 +131,22 @@ func (rt *Router) EnsureAssistantChat(userID int64, chatID string, page models.A
 //
 // Returns (result, httpStatus, error). The httpStatus convention:
 //   - 0       — system / infrastructure error (db, Redis, …). HTTP caller is
-//               expected to surface it via ginx.Dangerous, matching n9e's
-//               site-wide "200 + {err: ...}" envelope so the fe interceptor
-//               and 5xx alerts behave like every other endpoint.
+//     expected to surface it via ginx.Dangerous, matching n9e's
+//     site-wide "200 + {err: ...}" envelope so the fe interceptor
+//     and 5xx alerts behave like every other endpoint.
 //   - non-0   — the response carries semantic meaning (409 chat-busy, 500
-//               stream-init-fail). Caller should ginx.Bomb(status, msg).
+//     stream-init-fail). Caller should ginx.Bomb(status, msg).
 func (rt *Router) StartAssistantMessage(userID int64, chat *models.AssistantChat, query models.AssistantMessageQuery, lang string) (*MessageStartResult, int, error) {
+	// Reject stale/unknown model selections before accepting a new message.
+	if query.ModelSelection != nil {
+		agent, err := models.AIAgentGetByUseCase(rt.Ctx, "chat")
+		if err != nil {
+			return nil, 0, err
+		}
+		if _, err = rt.resolveSelectedChatModel(rt.resolveChatLLMConfig(agent), query.ModelSelection); err != nil {
+			return nil, http.StatusBadRequest, err
+		}
+	}
 	// Acquire per-chat Redis lock. See models.ChatLock for TTL/renewal semantics.
 	bgCtx := context.Background()
 	lock, err := models.AcquireChatLock(bgCtx, rt.Redis, chat.ChatID)

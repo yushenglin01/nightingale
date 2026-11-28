@@ -104,12 +104,19 @@ type ConversationRoute struct {
 
 // ==================== Message Query ====================
 
+type AssistantModelSelection struct {
+	ReasoningEffort *string `json:"reasoning_effort,omitempty"`
+	ConfigID        int64   `json:"config_id"`
+	Model           string  `json:"model"`
+}
+
 type AssistantMessageQuery struct {
-	Content     string                      `json:"content"`
-	References  []AssistantMessageReference `json:"references,omitempty"`
-	Action      AssistantAction             `json:"action"`
-	PageFrom    AssistantPageInfo           `json:"page_from"`
-	PageActions []AssistantPageAction       `json:"page_actions,omitempty"`
+	ModelSelection *AssistantModelSelection    `json:"model_selection,omitempty"`
+	Content        string                      `json:"content"`
+	References     []AssistantMessageReference `json:"references,omitempty"`
+	Action         AssistantAction             `json:"action"`
+	PageFrom       AssistantPageInfo           `json:"page_from"`
+	PageActions    []AssistantPageAction       `json:"page_actions,omitempty"`
 }
 
 // ==================== Message Response ====================

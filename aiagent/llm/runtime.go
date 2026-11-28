@@ -134,6 +134,9 @@ func (r *RuntimeLLM) start(ctx context.Context, req *GenerateRequest) (*runtimeR
 	if err != nil {
 		return nil, err
 	}
+	if err := r.store.ValidateReasoning(c.ID, r.cfg.Model, r.cfg.ReasoningEffort); err != nil {
+		return nil, err
+	}
 	if c.Method == "subscription" {
 		home, _ := r.store.Home(c.ID)
 		if _, err := os.Stat(filepath.Join(home, "login-complete")); err != nil {
@@ -176,7 +179,7 @@ func (r *RuntimeLLM) start(ctx context.Context, req *GenerateRequest) (*runtimeR
 		env[parts[0]] = parts[1]
 	}
 	config["env"] = env
-	payload := map[string]any{"connection_id": c.ID, "adapter": c.Adapter, "config": config, "cwd": filepath.Join(dir, "work"), "model": r.cfg.Model, "request": req, "timeout_sec": int(timeout.Seconds()), "mcp": map[string]string{"url": "http://" + listener.Addr().String() + "/mcp", "token": token}}
+	payload := map[string]any{"connection_id": c.ID, "adapter": c.Adapter, "config": config, "cwd": filepath.Join(dir, "work"), "model": r.cfg.Model, "reasoning_effort": r.cfg.ReasoningEffort, "request": req, "timeout_sec": int(timeout.Seconds()), "mcp": map[string]string{"url": "http://" + listener.Addr().String() + "/mcp", "token": token}}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		cancel()

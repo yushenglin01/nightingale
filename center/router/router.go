@@ -738,6 +738,7 @@ func (rt *Router) Config(r *gin.Engine) {
 		pages.DELETE("/assistant/chat/:chatId", rt.auth(), rt.user(), rt.assistantChatDel)
 
 		// AI Assistant Message
+		pages.GET("/assistant/models", rt.auth(), rt.user(), rt.assistantModels)
 		pages.POST("/assistant/message/new", rt.auth(), rt.user(), rt.assistantMessageNew)
 		pages.POST("/assistant/message/detail", rt.auth(), rt.user(), rt.assistantMessageDetail)
 		pages.POST("/assistant/message/history", rt.auth(), rt.user(), rt.assistantMessageHistory)
@@ -1003,6 +1004,8 @@ func (rt *Router) Config(r *gin.Engine) {
 	rt.configRegisterA2A(r)
 	rt.configChatGPTRoutes(r)
 	rt.configAIConnectionRoutes(r)
+	rt.configSSHOnboardRoutes(r)
+	rt.configSSHOpsRoutes(r)
 
 	rt.configNoRoute(r, &statikFS)
 

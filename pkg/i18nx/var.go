@@ -2,6 +2,7 @@ package i18nx
 
 var I18N = `{
   "zh_CN": {
+    "Enter connection details in the SSH onboarding card below. After you confirm the host fingerprint and start, the server automatically installs, configures and starts Categraf, then verifies heartbeat and metrics. Enter credentials only in the card.": "请在下方 SSH 接入卡片中填写连接信息。确认主机指纹并点击开始后，系统会自动安装、配置、启动 Categraf，并验证心跳和指标。密码或私钥请只填在卡片中。",
     "The Discord webhook URL looks like https://discord.com/api/webhooks/<id>/<token>": "Discord Webhook 地址形如 https://discord.com/api/webhooks/<id>/<token>",
     "The webhook was deleted in Discord, create a new one": "Webhook 已在 Discord 中被删除，请重新创建",
     "The webhook URL is incomplete or the webhook token was reset": "Webhook 地址不完整或已重置",

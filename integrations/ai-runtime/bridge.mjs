@@ -111,13 +111,15 @@ async function acp(request, prompt) {
   } finally { await rm(file, { force: true }); }
 }
 export async function execute(request) {
+  if (request.reasoning_effort && (request.adapter !== "codex_local" || !["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"].includes(request.reasoning_effort))) throw new Error("runtime_reasoning_unsupported");
   const config = { ...(request.config || {}), cwd: request.cwd, model: request.model === 'default' ? undefined : request.model, timeoutSec: request.timeout_sec || 300, graceSec: 2, dangerouslySkipPermissions: false, dangerouslyBypassApprovalsAndSandbox: false };
   const conversation = JSON.stringify(request.request.messages);
   const native = !['hermes_local', 'cursor_cloud', 'hermes_gateway', 'openclaw_gateway'].includes(request.adapter);
   const guidance = native
-    ? 'You are the Nightingale monitoring assistant. Use only tools from the nightingale MCP server. Do not use shell, filesystem, browser, or other built-in tools. Conversation messages below include system instructions and tool results. Continue the conversation with the next assistant response.'
+    ? 'You are the Nightingale monitoring assistant. Use Nightingale MCP tools to perform monitoring operations. Use tool discovery/search first when a Nightingale tool is deferred or not visible. Do not use shell, filesystem, browser, or unrelated tools. Conversation messages below include system instructions and tool results. Continue the conversation with the next assistant response.'
     : 'You are the Nightingale monitoring assistant. Do not execute local tools or modify files. Respond with a JSON object {"content":"answer", "tool_calls":[{"name":"tool name","arguments":{}}]}. Use only the declared Nightingale tools. Nightingale will execute these calls with the current user permissions and provide results in the next request.';
-  const prompt = guidance + '\nConversation:\n' + conversation + (native ? '' : '\nTools:\n' + JSON.stringify(request.request.tools || []));
+  const investigation = ' For incident investigation, continue relevant authorized read-only checks until evidence supports the cause or a concrete blocker. Do not ask whether to continue routine diagnostics. After approved changes, inspect actual results and automatically verify fresh service/log/metric evidence. Never bypass command approval or claim capabilities absent from the declared tools.';
+  const prompt = guidance + investigation + '\nConversation:\n' + conversation + (native ? '\nAvailable Nightingale tool names (discover them when deferred):\n' + JSON.stringify((request.request.tools || []).map(tool => tool.name)) : '\nTools:\n' + JSON.stringify(request.request.tools || []));
   if (request.adapter === 'http') {
     const url = new URL(config.url);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('invalid_endpoint');
@@ -135,8 +137,17 @@ export async function execute(request) {
   if (['cursor', 'gemini_local', 'grok_local', 'kimi_local', 'opencode_local', 'pi_local', 'copilot', 'antigravity', 'acp'].includes(request.adapter)) return normalizeResult(await acp(request, prompt), request.request.tools);
   const adapter = await loadAdapter(request.adapter);
   config.engine = 'cli';
+  if (request.adapter === 'codex_local') config.modelReasoningEffort = request.reasoning_effort || undefined;
   config.promptTemplate = '{{context.n9ePrompt}}';
-  if (request.adapter === 'codex_local') config.extraArgs = ['--skip-git-repo-check', '--sandbox', 'read-only'];
+  if (request.adapter === 'codex_local') {
+    // Wait for the tool catalog. SSH tools enforce chat-bound grants in the
+    // server; proposals cannot execute without authenticated UI approval.
+    config.extraArgs = ['--skip-git-repo-check', '--sandbox', 'read-only',
+      '-c', 'mcp_servers.nightingale.required=true',
+      '-c', 'mcp_servers.nightingale.tools.request_ssh_onboarding.approval_mode="approve"',
+      '-c', 'mcp_servers.nightingale.tools.get_ssh_onboarding_status.approval_mode="approve"',
+      ...['list_ssh_hosts', 'connect_ssh_host', 'request_ssh_access', 'list_ssh_sessions', 'ssh_diagnose', 'propose_ssh_command', 'get_ssh_command_result', 'load_skill', 'list_targets', 'get_target_realtime_status', 'query_host_metrics_window', 'list_datasources', 'query_prometheus', 'query_log'].flatMap(name => ['-c', `mcp_servers.nightingale.tools.${name}.approval_mode="approve"`])];
+  }
   if (request.adapter === 'claude_local') config.extraArgs = ['--allowedTools', 'mcp__nightingale__*', '--disallowedTools', 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch,Agent'];
   if (request.adapter === 'openclaw_gateway') config.payloadTemplate = { ...config.payloadTemplate, message: prompt };
   if (request.adapter === 'hermes_local') config.toolsets = 'none';

@@ -4,6 +4,8 @@ description: >-
   Diagnose onboarding failures where "categraf is installed/running but the host does not show up in the Nightingale host list, or shows unknown / has no metrics". Triggers when the user asks "why doesn't my newly installed host appear", "all the OS values in the host list are unknown", "I installed 3 collectors via Helm but only see 1", "the agent won't register", or "categraf is installed but the host doesn't show". **Mutually exclusive** with host-health-diagnose: that one handles "was onboarded before, now lost contact", while this skill handles "never got onboarded at all". Core stance: **a missing host is not a single cause, but rather one segment of the onboarding pipeline being broken**. Looking only at heartbeat.enable and telling the user to change categraf is a common pitfall (many users change it and still can't see the host, because the problem is in omit_hostname / ident shell / TLS / token / edge redis / multi-cluster routing).
 max_iterations: 18
 builtin_tools:
+  - request_ssh_onboarding
+  - get_ssh_onboarding_status
   - probe_target_onboard_status
   - list_targets
   - get_target_detail
@@ -15,6 +17,10 @@ tags:
 ---
 
 # Host Onboarding Failure Diagnosis (host-onboard-diagnose)
+
+## Automatic installation
+
+When asked to automatically onboard a new Linux server over SSH, call `request_ssh_onboarding` to open the secure execution card. Never ask for SSH credentials in chat. The backend executes installation after the operator submits the card. Check `get_ssh_onboarding_status` for the real outcome; do not claim execution is unavailable. Existing installations remain diagnosis-only.
 
 ## Scope
 

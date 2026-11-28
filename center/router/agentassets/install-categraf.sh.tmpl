@@ -323,6 +323,11 @@ if [ -z "$BACKUP" ] || [ "$RESET_CONFIG" -eq 1 ]; then
         grep -q '^basic_auth_user = ""' "$CFG" && die "basic auth not applied to all sections"
         chmod 600 "$CFG"
     fi
+{{ if .Ident }}
+    # SSH onboarding uses an isolated identity to avoid merging two hosts.
+    sed -e 's/^hostname = .*/hostname = "{{ .Ident }}"/' "$CFG" > "$CFG.n9e-tmp" && mv -f "$CFG.n9e-tmp" "$CFG"
+    grep -qF 'hostname = "{{ .Ident }}"' "$CFG" || die "hostname not configured"
+{{ end }}
     CONFIG_REWRITTEN=1
 else
     # Upgrade path with the user's config preserved: nothing that would have been

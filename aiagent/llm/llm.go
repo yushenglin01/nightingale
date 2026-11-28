@@ -186,6 +186,7 @@ type LLM interface {
 
 // Config is the configuration for creating an LLM provider
 type Config struct {
+	ReasoningEffort     string `json:"reasoning_effort,omitempty"`
 	RuntimeConnectionID string `json:"runtime_connection_id,omitempty"`
 	// SubscriptionAccountID references credentials in private runtime storage.
 	SubscriptionAccountID string `json:"subscription_account_id,omitempty"`

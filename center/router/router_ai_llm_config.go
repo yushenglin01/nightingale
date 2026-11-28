@@ -154,7 +154,7 @@ func (rt *Router) aiLLMConfigTest(c *gin.Context) {
 	durationMs := time.Since(start).Milliseconds()
 	if body.APIType == "agent_runtime" {
 		if store, err := airuntime.Default(); err == nil {
-			ginx.Dangerous(store.RecordModelTest(body.ExtraConfig.RuntimeConnectionID, body.Model, start, testErr == nil, durationMs))
+			ginx.Dangerous(store.RecordModelTest(body.ExtraConfig.RuntimeConnectionID, airuntime.ModelTestKey(body.Model, body.ExtraConfig.ReasoningEffort), start, testErr == nil, durationMs))
 		}
 	}
 

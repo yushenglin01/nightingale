@@ -328,6 +328,13 @@ func (rt *Router) processAssistantMessage(parentCtx context.Context, parentCance
 		return
 	}
 
+	if msg.Query.ModelSelection != nil {
+		llmCfg, err = rt.resolveSelectedChatModel(llmCfg, msg.Query.ModelSelection)
+		if err != nil {
+			rt.finishMessage(state, streamID, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
 	llmClient, llmCallTimeout, err := rt.chatLLMClient(llmCfg)
 	if err != nil {
 		rt.finishMessage(state, streamID, 500, fmt.Sprintf("failed to create LLM client: %v", err))
@@ -951,6 +958,7 @@ func (rt *Router) chatLLMClient(llmCfg *models.AILLMConfig) (llm.LLM, int, error
 	}
 	client, err := rt.llmClientCache.GetOrCreate(&llm.Config{
 		RuntimeConnectionID:   extraConfig.RuntimeConnectionID,
+		ReasoningEffort:       extraConfig.ReasoningEffort,
 		SubscriptionAccountID: extraConfig.SubscriptionAccountID,
 		Provider:              llmCfg.APIType,
 		BaseURL:               llmCfg.APIURL,

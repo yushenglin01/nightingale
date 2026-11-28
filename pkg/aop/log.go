@@ -265,7 +265,7 @@ func LoggerWithConfig(conf LoggerConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// OAuth redirects and login responses can contain authorization codes,
 		// state, and ID-token hints. Never capture this plugin's bodies or URLs.
-		if strings.HasPrefix(c.Request.URL.Path, "/api/n9e/chatgpt/") || strings.HasPrefix(c.Request.URL.Path, "/api/n9e/ai-connections") {
+		if strings.HasPrefix(c.Request.URL.Path, "/api/n9e/ssh-ops") || strings.HasPrefix(c.Request.URL.Path, "/api/n9e/ssh-onboarding") || strings.HasPrefix(c.Request.URL.Path, "/api/n9e/chatgpt/") || strings.HasPrefix(c.Request.URL.Path, "/api/n9e/ai-connections") {
 			c.Next()
 			return
 		}

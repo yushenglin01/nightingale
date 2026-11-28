@@ -172,3 +172,43 @@ References: [Paperclip adapters](https://github.com/paperclipai/paperclip/tree/m
 设备授权先展示可复制的设备码，再打开官方授权页；复制被浏览器拒绝时保留手动复制入口。页面重新打开会恢复服务器仍在进行的登录，过期后隐藏设备码与授权链接。登录完成后提示测试当前模型。
 
 连接列表的 `tests` 字段按模型 ID 保存最近测试结果（`success`、`tested_at`、`duration_ms`），用于展示历史验证状态。切换模型不会沿用其他模型的成功状态；重新登录会清空旧测试记录，登录前已开始的测试不能覆盖新凭据状态。记录不包含提示词、回复、凭据或供应商错误详情。
+
+### Manual model selection
+
+The LLM configuration's `model` is the default for new conversations. For
+Codex connections, the configuration form also offers the visible models from
+that connection's CLI catalog. Administrators can enter another model ID and
+use Test Connection to verify access. `default` retains the CLI default.
+
+Authenticated chat users can fetch `GET /api/n9e/assistant/models`, which returns
+`config_id`, `default_model`, and safe `{id, name}` model metadata for the current
+chat configuration. Administrator-only `GET /api/n9e/ai-connections/:id/models`
+returns the connection catalog. Discovery currently supports Codex; other
+adapters and API configurations retain their configured model.
+
+Each new message may include `query.model_selection` with `{config_id, model}`.
+The server validates the choice against the active configuration and catalog,
+then applies it to a copy of the configuration for that message. Switching
+keeps conversation history and does not change the configured default. The
+selection is saved with the message and restored when reopening the chat.
+Omitting it uses the configured default. Unknown or stale selections are
+rejected before accepting the message; they never silently fall back to a
+different model. A catalog entry does not guarantee quota or account access.
+
+### Reasoning effort
+
+Codex model metadata includes `reasoning_efforts`, filtered from the connection's
+visible model catalog. The LLM default is stored in `extra_config.reasoning_effort`.
+Chat messages may override it with `query.model_selection.reasoning_effort`;
+omitting this property inherits the LLM default, while an empty string uses the
+provider default. Changing effort affects the next message, preserves history,
+and never modifies the saved configuration. The chat UI offers a discrete slider
+and a reset to the configured default. Configuration reset uses the provider default.
+
+Unsupported model/effort combinations are rejected at configuration validation,
+message acceptance, and runtime dispatch. The `default` model alias offers only
+levels common to the visible catalog. Other adapters do not expose effort controls
+until their capability and parameter mapping are implemented. Client cache keys
+and connection-test results distinguish reasoning effort; a successful test for
+one level is not displayed as verification for another. Codex receives the setting
+as `model_reasoning_effort` through the Paperclip adapter.

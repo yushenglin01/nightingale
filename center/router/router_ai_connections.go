@@ -18,6 +18,10 @@ func (rt *Router) configAIConnectionRoutes(r *gin.Engine) {
 		c.Header("Referrer-Policy", "no-referrer")
 		c.Next()
 	})
+	api.GET("/:id/models", func(c *gin.Context) {
+		v, err := aiConnectionStore().Models(c.Param("id"))
+		ginx.NewRender(c).Data(v, err)
+	})
 	api.GET("/adapters", func(c *gin.Context) { ginx.NewRender(c).Data(airuntime.Catalog, nil) })
 	api.GET("", func(c *gin.Context) { items, err := aiConnectionStore().List(); ginx.NewRender(c).Data(items, err) })
 	api.POST("", func(c *gin.Context) {

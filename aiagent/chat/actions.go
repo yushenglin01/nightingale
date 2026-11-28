@@ -320,6 +320,8 @@ func selectGeneralChatTools(req *AIChatRequest) []string {
 		"list_dashboards", "get_dashboard_detail",
 		"list_targets", "get_target_detail", "list_neighbor_targets",
 		"get_target_realtime_status", "probe_target_onboard_status", "query_host_metrics_window",
+		"request_ssh_onboarding", "get_ssh_onboarding_status",
+		"list_ssh_hosts", "connect_ssh_host", "request_ssh_access", "list_ssh_sessions", "ssh_diagnose", "propose_ssh_command", "get_ssh_command_result",
 		"list_users", "list_teams", "list_busi_groups",
 		// 数据源查询
 		"query_prometheus", "query_timeseries", "query_log",

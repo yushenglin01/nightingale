@@ -110,6 +110,7 @@ var providerStatusErrPattern = regexp.MustCompile(`(?i)^(?:[a-z0-9_ -]+) API err
 func BuildLLMConfig(p *models.AILLMConfig) *llm.Config {
 	return &llm.Config{
 		RuntimeConnectionID:   p.ExtraConfig.RuntimeConnectionID,
+		ReasoningEffort:       p.ExtraConfig.ReasoningEffort,
 		SubscriptionAccountID: p.ExtraConfig.SubscriptionAccountID,
 		Provider:              p.APIType,
 		BaseURL:               p.APIURL,

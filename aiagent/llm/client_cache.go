@@ -84,6 +84,7 @@ func (c *ClientCache) evictLoop(ttl time.Duration) {
 // All Config fields are included in the fingerprint.
 func (c *ClientCache) fingerprint(cfg *Config) string {
 	h := sha256.New()
+	fmt.Fprintf(h, "reasoning=%s|", cfg.ReasoningEffort)
 	fmt.Fprintf(h, "subscription=%s|runtime=%s|", cfg.SubscriptionAccountID, cfg.RuntimeConnectionID)
 	fmt.Fprintf(h, "%s|%s|%s|%s|%v|%s|%d",
 		cfg.Provider,

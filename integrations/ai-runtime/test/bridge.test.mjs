@@ -77,11 +77,20 @@ test('Paperclip Codex adapter passes Nightingale prompt to a read-only CLI', asy
     await writeFile(script, `#!/usr/bin/env node
 if(process.argv.includes('--version')){console.log('codex-cli 0.146.0');process.exit(0)}
 let s='';for await(const c of process.stdin)s+=c;
+if(!s.includes('Use tool discovery/search first')||!s.includes('Available Nightingale tool names'))process.exit(4);
+if(!process.argv.includes('mcp_servers.nightingale.tools.load_skill.approval_mode="approve"')||!process.argv.includes('mcp_servers.nightingale.tools.ssh_diagnose.approval_mode="approve"'))process.exit(4);
+if(!process.argv.includes('mcp_servers.nightingale.required=true')||!process.argv.includes('mcp_servers.nightingale.tools.request_ssh_onboarding.approval_mode="approve"'))process.exit(3);
+if(!process.argv.includes('model_reasoning_effort=\"high\"'))process.exit(5);
 if(!s.includes('N9E prompt fixture')||!process.argv.includes('read-only')||process.argv.includes('--dangerously-bypass-approvals-and-sandbox'))process.exit(2);
 console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:'Codex contract passed'}}));
 console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:5,output_tokens:3,cached_input_tokens:0}}));
 `, { mode: 0o700 });
-    const result = await execute({ connection_id: 'fixture', adapter: 'codex_local', config: { command: script, env: { CODEX_HOME: dir, OPENAI_API_KEY: 'test-only-key' } }, cwd: dir, mcp: { url: 'http://127.0.0.1:1234/mcp', token: 'fixture' }, request: { messages: [{ role: 'user', content: 'N9E prompt fixture' }], tools: [] } });
+    const result = await execute({ connection_id: 'fixture', adapter: 'codex_local', reasoning_effort: 'high', config: { command: script, env: { CODEX_HOME: dir, OPENAI_API_KEY: 'test-only-key' } }, cwd: dir, mcp: { url: 'http://127.0.0.1:1234/mcp', token: 'fixture' }, request: { messages: [{ role: 'user', content: 'N9E prompt fixture' }], tools: [] } });
     assert.equal(result.content, 'Codex contract passed');
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('reasoning effort rejects unsupported adapters and values before invocation', async () => {
+ await assert.rejects(execute({adapter:'http',reasoning_effort:'high'}), /runtime_reasoning_unsupported/);
+ await assert.rejects(execute({adapter:'codex_local',reasoning_effort:'injected'}), /runtime_reasoning_unsupported/);
 });
