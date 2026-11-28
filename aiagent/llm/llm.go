@@ -11,6 +11,9 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/ccfos/nightingale/v6/pkg/airuntime"
+	"github.com/ccfos/nightingale/v6/pkg/chatgpt"
 )
 
 // Provider types
@@ -42,6 +45,8 @@ const (
 type Message struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
+	// Continuation is opaque provider-owned state for stateless tool follow-ups.
+	Continuation string `json:"continuation,omitempty"`
 
 	// ToolCalls 仅 assistant 轮：本轮发起的工具调用。
 	ToolCalls []ToolCall `json:"tool_calls,omitempty"`
@@ -113,6 +118,7 @@ type GenerateRequest struct {
 
 // GenerateResponse is the unified response from LLM generation
 type GenerateResponse struct {
+	Continuation     string          `json:"continuation,omitempty"`
 	Content          string          `json:"content"`
 	ReasoningContent string          `json:"reasoning_content,omitempty"`
 	ReasoningField   string          `json:"-"`                         // OpenAI 系：推理所用字段名，回填时沿用
@@ -131,7 +137,9 @@ type Usage struct {
 
 // StreamChunk represents a chunk in streaming response
 type StreamChunk struct {
-	Content string `json:"content,omitempty"`
+	Continuation string `json:"continuation,omitempty"`
+	Usage        *Usage `json:"usage,omitempty"`
+	Content      string `json:"content,omitempty"`
 	// Reasoning 是思考模型的推理增量（OpenAI 兼容端点的 delta.reasoning_content / delta.reasoning、
 	// Anthropic 的 thinking_delta、Gemini 的 thought part），用于实时展示。
 	// 与 Content 分通道，宿主可分别路由到 thinking/answer。
@@ -178,6 +186,9 @@ type LLM interface {
 
 // Config is the configuration for creating an LLM provider
 type Config struct {
+	RuntimeConnectionID string `json:"runtime_connection_id,omitempty"`
+	// SubscriptionAccountID references credentials in private runtime storage.
+	SubscriptionAccountID string `json:"subscription_account_id,omitempty"`
 	// Provider type: openai, claude, gemini, ollama, bedrock, vertex
 	Provider string `json:"provider"`
 
@@ -236,7 +247,11 @@ func New(cfg *Config) (LLM, error) {
 	client := createHTTPClient(cfg)
 
 	switch cfg.Provider {
-	case ProviderOpenAI, "":
+	case airuntime.Provider:
+		return NewRuntime(cfg)
+	case chatgpt.Provider:
+		return NewChatGPT(cfg, client)
+	case ProviderOpenAI, "openrouter", "xai", "":
 		return NewOpenAI(cfg, client)
 	case ProviderClaude:
 		return NewClaude(cfg, client)

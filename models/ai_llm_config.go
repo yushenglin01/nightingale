@@ -6,19 +6,23 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ccfos/nightingale/v6/pkg/airuntime"
+	"github.com/ccfos/nightingale/v6/pkg/chatgpt"
 	"github.com/ccfos/nightingale/v6/pkg/ctx"
 	"gorm.io/gorm"
 )
 
 type LLMExtraConfig struct {
-	TimeoutSeconds int               `json:"timeout_seconds,omitempty"`
-	SkipTLSVerify  bool              `json:"skip_tls_verify,omitempty"`
-	Proxy          string            `json:"proxy,omitempty"`
-	CustomHeaders  map[string]string `json:"custom_headers,omitempty"`
-	CustomParams   map[string]any    `json:"custom_params,omitempty"`
-	Temperature    *float64          `json:"temperature,omitempty"`
-	MaxTokens      *int              `json:"max_tokens,omitempty"`
-	ContextLength  *int              `json:"context_length,omitempty"`
+	RuntimeConnectionID   string            `json:"runtime_connection_id,omitempty"`
+	SubscriptionAccountID string            `json:"subscription_account_id,omitempty"`
+	TimeoutSeconds        int               `json:"timeout_seconds,omitempty"`
+	SkipTLSVerify         bool              `json:"skip_tls_verify,omitempty"`
+	Proxy                 string            `json:"proxy,omitempty"`
+	CustomHeaders         map[string]string `json:"custom_headers,omitempty"`
+	CustomParams          map[string]any    `json:"custom_params,omitempty"`
+	Temperature           *float64          `json:"temperature,omitempty"`
+	MaxTokens             *int              `json:"max_tokens,omitempty"`
+	ContextLength         *int              `json:"context_length,omitempty"`
 }
 
 // 列类型显式声明，与 docker/migratesql/migrate.sql 保持一致：
@@ -51,8 +55,45 @@ func (a *AILLMConfig) Verify() error {
 	if a.Name == "" {
 		return fmt.Errorf("name is required")
 	}
+	return a.VerifyConnection()
+}
+
+// VerifyConnection validates both API credentials and subscription references.
+func (a *AILLMConfig) VerifyConnection() error {
 	if a.APIType == "" {
 		return fmt.Errorf("api_type is required")
+	}
+	if a.APIType == airuntime.Provider {
+		if a.ExtraConfig.RuntimeConnectionID == "" {
+			return fmt.Errorf("runtime_connection_id is required")
+		}
+		if a.APIURL != "" || a.APIKey != "" || a.ExtraConfig.Temperature != nil || a.ExtraConfig.MaxTokens != nil || len(a.ExtraConfig.CustomHeaders) > 0 || len(a.ExtraConfig.CustomParams) > 0 || a.ExtraConfig.SkipTLSVerify || a.ExtraConfig.Proxy != "" {
+			return fmt.Errorf("Agent runtime credentials and transport are managed by the selected connection")
+		}
+		store, err := airuntime.Default()
+		if err != nil {
+			return err
+		}
+		_, err = store.Get(a.ExtraConfig.RuntimeConnectionID)
+		return err
+	}
+	if a.APIType == chatgpt.Provider {
+		if a.ExtraConfig.SubscriptionAccountID == "" {
+			return fmt.Errorf("subscription_account_id is required")
+		}
+		if a.Model == "" {
+			return fmt.Errorf("model is required")
+		}
+		if a.APIURL != "" && a.APIURL != chatgpt.Resource {
+			return fmt.Errorf("ChatGPT subscription uses the official Responses endpoint")
+		}
+		if a.APIKey != "" || len(a.ExtraConfig.CustomHeaders) > 0 || a.ExtraConfig.SkipTLSVerify {
+			return fmt.Errorf("ChatGPT subscription does not accept API keys, custom headers, or disabled TLS verification")
+		}
+		if a.ExtraConfig.Temperature != nil || a.ExtraConfig.MaxTokens != nil || len(a.ExtraConfig.CustomParams) > 0 {
+			return fmt.Errorf("ChatGPT subscription does not support temperature, token limits, or custom request parameters")
+		}
+		return nil
 	}
 	if a.APIURL == "" {
 		return fmt.Errorf("api_url is required")

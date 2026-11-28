@@ -243,11 +243,62 @@ func (s *scriptedNativeLLM) Generate(ctx context.Context, req *llm.GenerateReque
 		resp.Content += c.Content
 		resp.ReasoningContent += c.Reasoning
 		resp.ToolCalls = append(resp.ToolCalls, c.ToolCalls...)
+		if c.Continuation != "" {
+			resp.Continuation = c.Continuation
+		}
 		if c.FinishReason != "" {
 			resp.FinishReason = c.FinishReason
 		}
 	}
 	return resp, nil
+}
+
+func TestSubscriptionContinuationSurvivesToolLoopAndPersistence(t *testing.T) {
+	for _, streaming := range []bool{true, false} {
+		fake := &scriptedNativeLLM{rounds: [][]llm.StreamChunk{
+			{{Continuation: "opaque-provider-state", ToolCalls: []llm.ToolCall{{ID: "c1", Name: "noop_lookup", Arguments: `{}`}}}},
+			{{Content: "done"}},
+		}}
+		a := &Agent{cfg: &AgentConfig{MaxIterations: 3, Timeout: 30000}, llmClient: fake}
+		ch := make(chan *StreamChunk, 100)
+		config := &ToolLoopConfig{MaxIterations: 3}
+		if streaming {
+			config.StreamChan, config.EmitTranscript = ch, true
+		}
+		resp := a.runNativeLoop(context.Background(), &AgentRequest{}, []ChatMessage{{Role: "user", Content: "alerts"}}, nil, config)
+		if !resp.Success || len(fake.reqs) != 2 {
+			t.Fatalf("response=%+v", resp)
+		}
+		found := false
+		for _, msg := range fake.reqs[1].Messages {
+			if msg.Role == llm.RoleAssistant {
+				found = msg.Continuation == "opaque-provider-state"
+			}
+		}
+		if !found {
+			t.Fatal("continuation missing in tool follow-up")
+		}
+		close(ch)
+		for chunk := range ch {
+			if chunk.Type != StreamTypeTranscript {
+				continue
+			}
+			raw, err := json.Marshal(chunk.Transcript)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var restored []ChatMessage
+			if err := json.Unmarshal(raw, &restored); err != nil {
+				t.Fatal(err)
+			}
+			if restored[0].Continuation != "opaque-provider-state" {
+				t.Fatal("continuation missing in persisted transcript")
+			}
+			if buildLLMRequest(restored).Messages[0].Continuation != "opaque-provider-state" {
+				t.Fatal("continuation missing in replay")
+			}
+		}
+	}
 }
 
 func (s *scriptedNativeLLM) GenerateStream(ctx context.Context, req *llm.GenerateRequest) (<-chan llm.StreamChunk, error) {

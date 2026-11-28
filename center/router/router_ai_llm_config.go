@@ -8,6 +8,8 @@ import (
 
 	"github.com/ccfos/nightingale/v6/aiagent/llmconfig"
 	"github.com/ccfos/nightingale/v6/models"
+	"github.com/ccfos/nightingale/v6/pkg/airuntime"
+	"github.com/ccfos/nightingale/v6/pkg/chatgpt"
 	"github.com/ccfos/nightingale/v6/pkg/ginx"
 	"github.com/ccfos/nightingale/v6/pkg/i18nx"
 
@@ -65,7 +67,7 @@ func (rt *Router) aiLLMConfigPut(c *gin.Context) {
 	// Treat empty or the masked round-trip value as "keep existing key".
 	// GET returns api_key masked (e.g. "sk-a****wxyz"); if the frontend PUTs
 	// that mask back unchanged we must not overwrite the real key with it.
-	if ref.APIKey == "" || models.IsMaskedAPIKey(ref.APIKey, obj.APIKey) {
+	if ref.APIType != chatgpt.Provider && ref.APIType != "agent_runtime" && (ref.APIKey == "" || models.IsMaskedAPIKey(ref.APIKey, obj.APIKey)) {
 		ref.APIKey = obj.APIKey
 	}
 	ginx.Dangerous(ref.Verify())
@@ -94,7 +96,7 @@ func (rt *Router) aiLLMConfigPutByService(c *gin.Context) {
 
 	var ref models.AILLMConfig
 	ginx.BindJSON(c, &ref)
-	if ref.APIKey == "" || models.IsMaskedAPIKey(ref.APIKey, obj.APIKey) {
+	if ref.APIType != chatgpt.Provider && ref.APIType != "agent_runtime" && (ref.APIKey == "" || models.IsMaskedAPIKey(ref.APIKey, obj.APIKey)) {
 		ref.APIKey = obj.APIKey
 	}
 	ginx.Dangerous(ref.Verify())
@@ -123,14 +125,14 @@ func (rt *Router) aiLLMConfigTest(c *gin.Context) {
 	}
 	ginx.BindJSON(c, &body)
 
-	if body.APIType == "" || body.APIURL == "" || body.APIKey == "" || body.Model == "" {
+	if body.APIType != chatgpt.Provider && body.APIType != "agent_runtime" && (body.APIType == "" || body.APIURL == "" || body.APIKey == "" || body.Model == "") {
 		ginx.Bomb(http.StatusBadRequest, "api_type, api_url, api_key, model are required")
 	}
 
 	// On the edit page the GET response masks api_key (e.g. "sk-a****wxyz").
 	// If the frontend posts that masked value back for testing, look up the
 	// real key by name so the test actually authenticates.
-	if body.Name != "" {
+	if body.APIType != chatgpt.Provider && body.APIType != "agent_runtime" && body.Name != "" {
 		stored, err := models.AILLMConfigGetByName(rt.Ctx, body.Name)
 		ginx.Dangerous(err)
 		if stored != nil && models.IsMaskedAPIKey(body.APIKey, stored.APIKey) {
@@ -145,10 +147,16 @@ func (rt *Router) aiLLMConfigTest(c *gin.Context) {
 		Model:       body.Model,
 		ExtraConfig: body.ExtraConfig,
 	}
+	ginx.Dangerous(obj.VerifyConnection())
 
 	start := time.Now()
 	testErr := llmconfig.Test(obj)
 	durationMs := time.Since(start).Milliseconds()
+	if body.APIType == "agent_runtime" {
+		if store, err := airuntime.Default(); err == nil {
+			ginx.Dangerous(store.RecordModelTest(body.ExtraConfig.RuntimeConnectionID, body.Model, start, testErr == nil, durationMs))
+		}
+	}
 
 	result := gin.H{
 		"success":     testErr == nil,
