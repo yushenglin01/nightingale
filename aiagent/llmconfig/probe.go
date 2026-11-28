@@ -12,6 +12,7 @@ import (
 
 	"github.com/ccfos/nightingale/v6/aiagent/llm"
 	"github.com/ccfos/nightingale/v6/models"
+	"github.com/ccfos/nightingale/v6/pkg/chatgpt"
 )
 
 type ProbeErrorKind string
@@ -74,9 +75,13 @@ func Test(p *models.AILLMConfig) error {
 	// finish_reason=stop 提前收尾，抬高上限并不增加实际消耗，故不按模型名分档、不再多
 	// 维护一张表。512 仍可能被推理模型烧光，那种情况由下面的截断判定兜底。
 	maxTokens := 512
+	var tokenLimit *int = &maxTokens
+	if p.APIType == chatgpt.Provider || p.APIType == "agent_runtime" {
+		tokenLimit = nil
+	}
 	resp, err := client.Generate(ctx, &llm.GenerateRequest{
 		Messages:  []llm.Message{{Role: llm.RoleUser, Content: "Hi"}},
-		MaxTokens: &maxTokens,
+		MaxTokens: tokenLimit,
 	})
 	if err != nil {
 		return classifyProbeError(p, err)
@@ -104,17 +109,19 @@ var providerStatusErrPattern = regexp.MustCompile(`(?i)^(?:[a-z0-9_ -]+) API err
 // re-implementing the mapping.
 func BuildLLMConfig(p *models.AILLMConfig) *llm.Config {
 	return &llm.Config{
-		Provider:      p.APIType,
-		BaseURL:       p.APIURL,
-		APIKey:        p.APIKey,
-		Model:         p.Model,
-		Headers:       cloneStringMap(p.ExtraConfig.CustomHeaders),
-		Timeout:       int(ProbeTimeout(p.ExtraConfig) / time.Millisecond),
-		SkipSSLVerify: p.ExtraConfig.SkipTLSVerify,
-		Proxy:         p.ExtraConfig.Proxy,
-		Temperature:   p.ExtraConfig.Temperature,
-		MaxTokens:     p.ExtraConfig.MaxTokens,
-		ExtraBody:     llm.NormalizeThinkingParams(p.APIType, p.APIURL, p.Model, p.ExtraConfig.CustomParams),
+		RuntimeConnectionID:   p.ExtraConfig.RuntimeConnectionID,
+		SubscriptionAccountID: p.ExtraConfig.SubscriptionAccountID,
+		Provider:              p.APIType,
+		BaseURL:               p.APIURL,
+		APIKey:                p.APIKey,
+		Model:                 p.Model,
+		Headers:               cloneStringMap(p.ExtraConfig.CustomHeaders),
+		Timeout:               int(ProbeTimeout(p.ExtraConfig) / time.Millisecond),
+		SkipSSLVerify:         p.ExtraConfig.SkipTLSVerify,
+		Proxy:                 p.ExtraConfig.Proxy,
+		Temperature:           p.ExtraConfig.Temperature,
+		MaxTokens:             p.ExtraConfig.MaxTokens,
+		ExtraBody:             llm.NormalizeThinkingParams(p.APIType, p.APIURL, p.Model, p.ExtraConfig.CustomParams),
 	}
 }
 

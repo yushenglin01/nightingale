@@ -12,6 +12,7 @@ func buildLLMRequest(messages []ChatMessage) *llm.GenerateRequest {
 	llmMessages := make([]llm.Message, len(messages))
 	for i, msg := range messages {
 		llmMessages[i] = llm.Message{
+			Continuation:   msg.Continuation,
 			Role:           msg.Role,
 			Content:        msg.Content,
 			ToolCalls:      msg.ToolCalls,

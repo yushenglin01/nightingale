@@ -1,0 +1,25 @@
+{
+  "name": "@nightingale/ai-runtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "dependencies": {
+    "@paperclipai/adapter-claude-local": "2026.1117.0",
+    "@paperclipai/adapter-codex-local": "2026.1117.0",
+    "@paperclipai/adapter-cursor-local": "2026.1117.0",
+    "@paperclipai/adapter-cursor-cloud": "2026.1117.0",
+    "@paperclipai/adapter-gemini-local": "2026.1117.0",
+    "@paperclipai/adapter-grok-local": "2026.1117.0",
+    "@paperclipai/adapter-kimi-local": "2026.1117.0",
+    "@paperclipai/adapter-opencode-local": "2026.1117.0",
+    "@paperclipai/adapter-pi-local": "2026.1117.0",
+    "@paperclipai/adapter-openclaw-gateway": "2026.1117.0",
+    "@paperclipai/hermes-paperclip-adapter": "2026.1117.0",
+    "acpx": "0.23.0"
+  }
+}

@@ -33,6 +33,8 @@
 
 [English](./README.md) | [中文](./README_zh.md) | [日本語](./README_ja.md)
 
+本分支新增 [ChatGPT 订阅插件](doc/api/chatgpt-subscription.md)：构建运行后访问 `/plugins/chatgpt`，通过 ChatGPT 账号授权使用订阅模型，并保留原有 API 调用配置。
+
 ## 夜莺是什么
 
 夜莺 Nightingale 是一款开源云原生监控告警工具，是中国计算机学会接受捐赠并托管的第一个开源项目，在 GitHub 上有超过 12000 颗星，广受关注和使用。夜莺的统一告警引擎，可以对接 Prometheus、Elasticsearch、ClickHouse、Loki、MySQL 等多种数据源，提供全面的告警判定、丰富的事件处理和灵活的告警分发及通知能力。
@@ -236,3 +238,9 @@ Cursor 配置里，不要提交到本仓库。
 
 ## License
 - [Apache License V2.0](https://github.com/ccfos/nightingale/blob/main/LICENSE)
+
+## 订阅与 Agent 接入
+
+原有 **Nightingale AI → LLM 管理** 支持在同一配置抽屉中选择 API、订阅账号或本地 / 远程 Agent。包含 Codex、Claude Code、Cursor、Gemini、Grok、Kimi、OpenCode、Pi、Hermes、GitHub Copilot、Antigravity（实验性）、ACP、Cursor Cloud、OpenClaw / Hermes Gateway、HTTP 和 Process。
+
+Codex / Claude / Grok 支持在表单中启动官方登录；其他客户端可使用服务器上已登录的 CLI。各平台仍需自己的账号和运行环境，连接测试会验证实际模型访问。安装、接口与限制见 [AI 连接说明](doc/api/ai-connections.md)。

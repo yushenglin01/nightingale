@@ -950,16 +950,18 @@ func (rt *Router) chatLLMClient(llmCfg *models.AILLMConfig) (llm.LLM, int, error
 		llmCallTimeout = extraConfig.TimeoutSeconds * 1000
 	}
 	client, err := rt.llmClientCache.GetOrCreate(&llm.Config{
-		Provider:      llmCfg.APIType,
-		BaseURL:       llmCfg.APIURL,
-		Model:         llmCfg.Model,
-		APIKey:        llmCfg.APIKey,
-		Headers:       extraConfig.CustomHeaders,
-		Timeout:       llmCallTimeout,
-		SkipSSLVerify: extraConfig.SkipTLSVerify,
-		Proxy:         extraConfig.Proxy,
-		Temperature:   extraConfig.Temperature,
-		MaxTokens:     extraConfig.MaxTokens,
+		RuntimeConnectionID:   extraConfig.RuntimeConnectionID,
+		SubscriptionAccountID: extraConfig.SubscriptionAccountID,
+		Provider:              llmCfg.APIType,
+		BaseURL:               llmCfg.APIURL,
+		Model:                 llmCfg.Model,
+		APIKey:                llmCfg.APIKey,
+		Headers:               extraConfig.CustomHeaders,
+		Timeout:               llmCallTimeout,
+		SkipSSLVerify:         extraConfig.SkipTLSVerify,
+		Proxy:                 extraConfig.Proxy,
+		Temperature:           extraConfig.Temperature,
+		MaxTokens:             extraConfig.MaxTokens,
 		// CustomParams 原样透传给 provider，由 provider 决定如何并入请求（OpenAI 兼容
 		// 路径把它平铺到 request body 顶层）。
 		//

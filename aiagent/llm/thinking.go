@@ -24,6 +24,9 @@ func NormalizeThinkingParams(provider, baseURL, model string, extra map[string]a
 	for k, v := range extra {
 		out[k] = v
 	}
+	if provider == "chatgpt_subscription" {
+		return out
+	}
 
 	if userHasThinkingControl(out) {
 		return out

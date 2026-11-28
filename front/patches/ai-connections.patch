@@ -1,0 +1,1802 @@
+diff --git a/src/pages/aiConfig/llmConfigs/locale/en_US.ts b/src/pages/aiConfig/llmConfigs/locale/en_US.ts
+index 3be1a16..bceb4cd 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/en_US.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/en_US.ts
+@@ -1,4 +1,6 @@
++import { runtimeEn } from './runtime';
+ const en_US = {
++  runtime: runtimeEn,
+   id: 'ID',
+   title: 'LLM configs',
+   help: 'LLM Configs provide model support for AI capabilities within the platform. Once enabled, they can be used for Skill calls, intelligent Q&A, alert analysis, log troubleshooting, monitoring data interpretation, and more. Setting a config as default will make it the fallback option for features that do not have a specific model assigned.',
+diff --git a/src/pages/aiConfig/llmConfigs/locale/es_ES.ts b/src/pages/aiConfig/llmConfigs/locale/es_ES.ts
+index cae5733..4f61094 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/es_ES.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/es_ES.ts
+@@ -1,61 +1,64 @@
++import { runtimeEn } from './runtime';
+ const es_ES = {
+-  "id": "ID",
+-  "title": "Configuración de LLM",
+-  "help": "Las configuraciones de LLM proporcionan el modelo que hay detrás de las funciones de IA de la plataforma. Una vez activadas, pueden usarse en las skills y en preguntas y respuestas, análisis de alertas, diagnóstico de logs e interpretación de datos de monitorización. Al marcar una como predeterminada, las funciones que no indiquen un modelo concreto pasan a usarla.",
+-  "name": "Nombre",
+-  "description": "Descripción",
+-  "api_type": "Tipo de proveedor",
+-  "model": "Modelo",
+-  "enabled": "Activado",
+-  "disabled": "Desactivado",
+-  "is_default": "Predeterminado",
+-  "builtin": "Integrado",
+-  "is_default_tip": "Cuando se activa, este modelo se usa siempre que el agente no tenga un LLM configurado",
+-  "add_btn": "Nueva configuración de LLM",
+-  "cannot_delete_when_enabled": "No se puede eliminar una configuración de LLM activa",
+-  "form": {
+-    "add_title": "Nueva configuración de LLM",
+-    "edit_title": "Editar configuración de LLM",
+-    "test_connection": "Probar la conexión",
+-    "test_connection_success": "Conexión correcta",
+-    "test_connection_failure": "Error de conexión",
+-    "name_placeholder": "Introduce el nombre de la configuración de LLM",
+-    "description_placeholder": "Introduce la descripción de la configuración de LLM",
+-    "api_type_map": {
+-      "openai": "Compatible con OpenAI",
+-      "claude": "Anthropic Claude",
+-      "gemini": "Google Gemini"
++  runtime: runtimeEn,
++  id: 'ID',
++  title: 'Configuración de LLM',
++  help: 'Las configuraciones de LLM proporcionan el modelo que hay detrás de las funciones de IA de la plataforma. Una vez activadas, pueden usarse en las skills y en preguntas y respuestas, análisis de alertas, diagnóstico de logs e interpretación de datos de monitorización. Al marcar una como predeterminada, las funciones que no indiquen un modelo concreto pasan a usarla.',
++  name: 'Nombre',
++  description: 'Descripción',
++  api_type: 'Tipo de proveedor',
++  model: 'Modelo',
++  enabled: 'Activado',
++  disabled: 'Desactivado',
++  is_default: 'Predeterminado',
++  builtin: 'Integrado',
++  is_default_tip: 'Cuando se activa, este modelo se usa siempre que el agente no tenga un LLM configurado',
++  add_btn: 'Nueva configuración de LLM',
++  cannot_delete_when_enabled: 'No se puede eliminar una configuración de LLM activa',
++  form: {
++    add_title: 'Nueva configuración de LLM',
++    edit_title: 'Editar configuración de LLM',
++    test_connection: 'Probar la conexión',
++    test_connection_success: 'Conexión correcta',
++    test_connection_failure: 'Error de conexión',
++    name_placeholder: 'Introduce el nombre de la configuración de LLM',
++    description_placeholder: 'Introduce la descripción de la configuración de LLM',
++    api_type_map: {
++      openai: 'Compatible con OpenAI',
++      claude: 'Anthropic Claude',
++      gemini: 'Google Gemini',
+     },
+-    "model_placeholder": "Introduce el nombre del modelo, por ejemplo: gpt-5.4",
+-    "api_url": "API URL",
+-    "api_url_placeholder": "Introduce la dirección de la API, por ejemplo: https://api.openai.com/v1",
+-    "api_key": "API Key",
+-    "advanced_settings": "Ajustes avanzados",
+-    "timeout_seconds": "Tiempo de espera (segundos)",
+-    "timeout_seconds_tip": "Tiempo de espera de una sola solicitud a la API, en segundos",
+-    "timeout_seconds_placeholder": "Por ejemplo, 60",
+-    "skip_tls_verify": "Omitir la verificación TLS",
+-    "skip_tls_verify_tip": "Cuando se activa, no se verifica el certificado SSL/TLS, algo útil con certificados autofirmados",
+-    "proxy": "Dirección del proxy",
+-    "proxy_tip": "Dirección del proxy HTTP",
+-    "proxy_placeholder": "Por ejemplo, http://proxy:8080",
+-    "temperature": "Aleatoriedad (Temperature)",
+-    "temperature_tip": "Controla la aleatoriedad de la salida: los valores altos dan respuestas más variadas y los bajos, más deterministas",
+-    "temperature_placeholder": "Por ejemplo, 0.7",
+-    "max_tokens": "Tokens máximos",
+-    "max_tokens_tip": "Número máximo de tokens en una respuesta del modelo",
+-    "max_tokens_placeholder": "Por ejemplo, 4096",
+-    "context_length": "Longitud del contexto",
+-    "context_length_tip": "Tamaño máximo de la ventana de contexto que admite el modelo, en tokens",
+-    "context_length_placeholder": "Por ejemplo, 128000",
+-    "custom_headers": "Cabeceras personalizadas",
+-    "custom_headers_key": "Nombre de la cabecera",
+-    "custom_headers_value": "Valor de la cabecera",
+-    "add_header": "Añadir cabecera",
+-    "custom_params": "Parámetros personalizados (JSON)",
+-    "custom_params_tip": "Admite parámetros personalizados en la solicitud al modelo, como temperature y top_p, en formato JSON. Ejemplo: {\"temperature\": 1.0, \"top_p\": 1.0, \"guided_choice\": [\"positive\", \"negative\"]}",
+-    "custom_params_invalid_json": "Introduce un JSON válido"
+-  }
++    model_placeholder: 'Introduce el nombre del modelo, por ejemplo: gpt-5.4',
++    api_url: 'API URL',
++    api_url_placeholder: 'Introduce la dirección de la API, por ejemplo: https://api.openai.com/v1',
++    api_key: 'API Key',
++    advanced_settings: 'Ajustes avanzados',
++    timeout_seconds: 'Tiempo de espera (segundos)',
++    timeout_seconds_tip: 'Tiempo de espera de una sola solicitud a la API, en segundos',
++    timeout_seconds_placeholder: 'Por ejemplo, 60',
++    skip_tls_verify: 'Omitir la verificación TLS',
++    skip_tls_verify_tip: 'Cuando se activa, no se verifica el certificado SSL/TLS, algo útil con certificados autofirmados',
++    proxy: 'Dirección del proxy',
++    proxy_tip: 'Dirección del proxy HTTP',
++    proxy_placeholder: 'Por ejemplo, http://proxy:8080',
++    temperature: 'Aleatoriedad (Temperature)',
++    temperature_tip: 'Controla la aleatoriedad de la salida: los valores altos dan respuestas más variadas y los bajos, más deterministas',
++    temperature_placeholder: 'Por ejemplo, 0.7',
++    max_tokens: 'Tokens máximos',
++    max_tokens_tip: 'Número máximo de tokens en una respuesta del modelo',
++    max_tokens_placeholder: 'Por ejemplo, 4096',
++    context_length: 'Longitud del contexto',
++    context_length_tip: 'Tamaño máximo de la ventana de contexto que admite el modelo, en tokens',
++    context_length_placeholder: 'Por ejemplo, 128000',
++    custom_headers: 'Cabeceras personalizadas',
++    custom_headers_key: 'Nombre de la cabecera',
++    custom_headers_value: 'Valor de la cabecera',
++    add_header: 'Añadir cabecera',
++    custom_params: 'Parámetros personalizados (JSON)',
++    custom_params_tip:
++      'Admite parámetros personalizados en la solicitud al modelo, como temperature y top_p, en formato JSON. Ejemplo: {"temperature": 1.0, "top_p": 1.0, "guided_choice": ["positive", "negative"]}',
++    custom_params_invalid_json: 'Introduce un JSON válido',
++  },
+ };
+ 
+ export default es_ES;
+diff --git a/src/pages/aiConfig/llmConfigs/locale/fr_FR.ts b/src/pages/aiConfig/llmConfigs/locale/fr_FR.ts
+index f719cdf..ad0e15a 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/fr_FR.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/fr_FR.ts
+@@ -1,61 +1,64 @@
++import { runtimeEn } from './runtime';
+ const fr_FR = {
+-  "id": "ID",
+-  "title": "Configuration LLM",
+-  "help": "Les configurations LLM fournissent les modèles aux fonctions d'IA de la plateforme. Une fois activée, une configuration sert à l'appel des skills, aux questions-réponses, à l'analyse des alertes, au diagnostic par les journaux et à la lecture des données de supervision. Si vous la définissez par défaut, toutes les fonctions sans modèle explicite l'utiliseront.",
+-  "name": "Nom",
+-  "description": "Description",
+-  "api_type": "Type de fournisseur",
+-  "model": "Modèle",
+-  "enabled": "Activé",
+-  "disabled": "Désactivé",
+-  "is_default": "Par défaut",
+-  "builtin": "Intégré",
+-  "is_default_tip": "Une fois activé, les agents sans modèle LLM propre utiliseront celui-ci",
+-  "add_btn": "Nouvelle configuration LLM",
+-  "cannot_delete_when_enabled": "Impossible de supprimer une configuration LLM active",
+-  "form": {
+-    "add_title": "Nouvelle configuration LLM",
+-    "edit_title": "Modifier la configuration LLM",
+-    "test_connection": "Tester la connexion",
+-    "test_connection_success": "Connexion réussie",
+-    "test_connection_failure": "Échec de la connexion",
+-    "name_placeholder": "Saisissez le nom de la configuration LLM",
+-    "description_placeholder": "Saisissez la description de la configuration LLM",
+-    "api_type_map": {
+-      "openai": "Compatible OpenAI",
+-      "claude": "Anthropic Claude",
+-      "gemini": "Google Gemini"
++  runtime: runtimeEn,
++  id: 'ID',
++  title: 'Configuration LLM',
++  help: "Les configurations LLM fournissent les modèles aux fonctions d'IA de la plateforme. Une fois activée, une configuration sert à l'appel des skills, aux questions-réponses, à l'analyse des alertes, au diagnostic par les journaux et à la lecture des données de supervision. Si vous la définissez par défaut, toutes les fonctions sans modèle explicite l'utiliseront.",
++  name: 'Nom',
++  description: 'Description',
++  api_type: 'Type de fournisseur',
++  model: 'Modèle',
++  enabled: 'Activé',
++  disabled: 'Désactivé',
++  is_default: 'Par défaut',
++  builtin: 'Intégré',
++  is_default_tip: 'Une fois activé, les agents sans modèle LLM propre utiliseront celui-ci',
++  add_btn: 'Nouvelle configuration LLM',
++  cannot_delete_when_enabled: 'Impossible de supprimer une configuration LLM active',
++  form: {
++    add_title: 'Nouvelle configuration LLM',
++    edit_title: 'Modifier la configuration LLM',
++    test_connection: 'Tester la connexion',
++    test_connection_success: 'Connexion réussie',
++    test_connection_failure: 'Échec de la connexion',
++    name_placeholder: 'Saisissez le nom de la configuration LLM',
++    description_placeholder: 'Saisissez la description de la configuration LLM',
++    api_type_map: {
++      openai: 'Compatible OpenAI',
++      claude: 'Anthropic Claude',
++      gemini: 'Google Gemini',
+     },
+-    "model_placeholder": "Saisissez le nom du modèle, par exemple gpt-5.4",
+-    "api_url": "API URL",
+-    "api_url_placeholder": "Saisissez l'URL de l'API, par exemple https://api.openai.com/v1",
+-    "api_key": "API Key",
+-    "advanced_settings": "Réglages avancés",
+-    "timeout_seconds": "Délai maximal (secondes)",
+-    "timeout_seconds_tip": "Délai maximal d'un appel API, en secondes",
+-    "timeout_seconds_placeholder": "Par exemple 60",
+-    "skip_tls_verify": "Ignorer la vérification TLS",
+-    "skip_tls_verify_tip": "Une fois activé, la vérification des certificats SSL/TLS est ignorée ; utile avec des certificats auto-signés",
+-    "proxy": "Adresse du proxy",
+-    "proxy_tip": "Adresse du proxy HTTP",
+-    "proxy_placeholder": "Par exemple http://proxy:8080",
+-    "temperature": "Aléa (Temperature)",
+-    "temperature_tip": "Règle l'aléa des réponses : plus la valeur est élevée, plus les réponses varient ; plus elle est basse, plus elles sont stables",
+-    "temperature_placeholder": "Par exemple 0.7",
+-    "max_tokens": "Jetons maximum",
+-    "max_tokens_tip": "Nombre maximal de jetons pour une réponse du modèle",
+-    "max_tokens_placeholder": "Par exemple 4096",
+-    "context_length": "Longueur du contexte",
+-    "context_length_tip": "Taille maximale de la fenêtre de contexte du modèle, en jetons",
+-    "context_length_placeholder": "Par exemple 128000",
+-    "custom_headers": "En-têtes personnalisés",
+-    "custom_headers_key": "Nom de l'en-tête",
+-    "custom_headers_value": "Valeur de l'en-tête",
+-    "add_header": "Ajouter un en-tête",
+-    "custom_params": "Paramètres personnalisés (JSON)",
+-    "custom_params_tip": "Paramètres de requête supplémentaires comme temperature ou top_p, au format JSON, par exemple {\"temperature\": 1.0, \"top_p\": 1.0, \"guided_choice\": [\"positive\", \"negative\"]}",
+-    "custom_params_invalid_json": "Saisissez un JSON valide"
+-  }
++    model_placeholder: 'Saisissez le nom du modèle, par exemple gpt-5.4',
++    api_url: 'API URL',
++    api_url_placeholder: "Saisissez l'URL de l'API, par exemple https://api.openai.com/v1",
++    api_key: 'API Key',
++    advanced_settings: 'Réglages avancés',
++    timeout_seconds: 'Délai maximal (secondes)',
++    timeout_seconds_tip: "Délai maximal d'un appel API, en secondes",
++    timeout_seconds_placeholder: 'Par exemple 60',
++    skip_tls_verify: 'Ignorer la vérification TLS',
++    skip_tls_verify_tip: 'Une fois activé, la vérification des certificats SSL/TLS est ignorée ; utile avec des certificats auto-signés',
++    proxy: 'Adresse du proxy',
++    proxy_tip: 'Adresse du proxy HTTP',
++    proxy_placeholder: 'Par exemple http://proxy:8080',
++    temperature: 'Aléa (Temperature)',
++    temperature_tip: "Règle l'aléa des réponses : plus la valeur est élevée, plus les réponses varient ; plus elle est basse, plus elles sont stables",
++    temperature_placeholder: 'Par exemple 0.7',
++    max_tokens: 'Jetons maximum',
++    max_tokens_tip: 'Nombre maximal de jetons pour une réponse du modèle',
++    max_tokens_placeholder: 'Par exemple 4096',
++    context_length: 'Longueur du contexte',
++    context_length_tip: 'Taille maximale de la fenêtre de contexte du modèle, en jetons',
++    context_length_placeholder: 'Par exemple 128000',
++    custom_headers: 'En-têtes personnalisés',
++    custom_headers_key: "Nom de l'en-tête",
++    custom_headers_value: "Valeur de l'en-tête",
++    add_header: 'Ajouter un en-tête',
++    custom_params: 'Paramètres personnalisés (JSON)',
++    custom_params_tip:
++      'Paramètres de requête supplémentaires comme temperature ou top_p, au format JSON, par exemple {"temperature": 1.0, "top_p": 1.0, "guided_choice": ["positive", "negative"]}',
++    custom_params_invalid_json: 'Saisissez un JSON valide',
++  },
+ };
+ 
+ export default fr_FR;
+diff --git a/src/pages/aiConfig/llmConfigs/locale/id_ID.ts b/src/pages/aiConfig/llmConfigs/locale/id_ID.ts
+index da83c96..9ae3e6d 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/id_ID.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/id_ID.ts
+@@ -1,61 +1,64 @@
++import { runtimeEn } from './runtime';
+ const id_ID = {
+-  "id": "ID",
+-  "title": "Konfigurasi LLM",
+-  "help": "Konfigurasi LLM menyediakan model bagi kemampuan AI di platform. Setelah diaktifkan, konfigurasi ini bisa dipakai untuk pemanggilan Skill, tanya jawab cerdas, analisis alert, penelusuran masalah lewat log, dan interpretasi data pemantauan. Bila disetel sebagai bawaan, semua fitur yang tidak menunjuk model tertentu akan memakai konfigurasi ini.",
+-  "name": "Nama",
+-  "description": "Deskripsi",
+-  "api_type": "Jenis penyedia",
+-  "model": "Model",
+-  "enabled": "Aktif",
+-  "disabled": "Nonaktif",
+-  "is_default": "Default",
+-  "builtin": "Bawaan",
+-  "is_default_tip": "Bila diaktifkan, agen yang tidak punya model LLM sendiri akan memakai model ini",
+-  "add_btn": "Konfigurasi LLM baru",
+-  "cannot_delete_when_enabled": "Konfigurasi LLM yang aktif tidak dapat dihapus",
+-  "form": {
+-    "add_title": "Konfigurasi LLM baru",
+-    "edit_title": "Ubah konfigurasi LLM",
+-    "test_connection": "Uji koneksi",
+-    "test_connection_success": "Koneksi berhasil",
+-    "test_connection_failure": "Koneksi gagal",
+-    "name_placeholder": "Masukkan nama konfigurasi LLM",
+-    "description_placeholder": "Masukkan deskripsi konfigurasi LLM",
+-    "api_type_map": {
+-      "openai": "Kompatibel dengan OpenAI",
+-      "claude": "Anthropic Claude",
+-      "gemini": "Google Gemini"
++  runtime: runtimeEn,
++  id: 'ID',
++  title: 'Konfigurasi LLM',
++  help: 'Konfigurasi LLM menyediakan model bagi kemampuan AI di platform. Setelah diaktifkan, konfigurasi ini bisa dipakai untuk pemanggilan Skill, tanya jawab cerdas, analisis alert, penelusuran masalah lewat log, dan interpretasi data pemantauan. Bila disetel sebagai bawaan, semua fitur yang tidak menunjuk model tertentu akan memakai konfigurasi ini.',
++  name: 'Nama',
++  description: 'Deskripsi',
++  api_type: 'Jenis penyedia',
++  model: 'Model',
++  enabled: 'Aktif',
++  disabled: 'Nonaktif',
++  is_default: 'Default',
++  builtin: 'Bawaan',
++  is_default_tip: 'Bila diaktifkan, agen yang tidak punya model LLM sendiri akan memakai model ini',
++  add_btn: 'Konfigurasi LLM baru',
++  cannot_delete_when_enabled: 'Konfigurasi LLM yang aktif tidak dapat dihapus',
++  form: {
++    add_title: 'Konfigurasi LLM baru',
++    edit_title: 'Ubah konfigurasi LLM',
++    test_connection: 'Uji koneksi',
++    test_connection_success: 'Koneksi berhasil',
++    test_connection_failure: 'Koneksi gagal',
++    name_placeholder: 'Masukkan nama konfigurasi LLM',
++    description_placeholder: 'Masukkan deskripsi konfigurasi LLM',
++    api_type_map: {
++      openai: 'Kompatibel dengan OpenAI',
++      claude: 'Anthropic Claude',
++      gemini: 'Google Gemini',
+     },
+-    "model_placeholder": "Masukkan nama model, misalnya gpt-5.4",
+-    "api_url": "API URL",
+-    "api_url_placeholder": "Masukkan URL API, misalnya https://api.openai.com/v1",
+-    "api_key": "API Key",
+-    "advanced_settings": "Pengaturan lanjutan",
+-    "timeout_seconds": "Batas waktu (detik)",
+-    "timeout_seconds_tip": "Batas waktu satu permintaan API, dalam detik",
+-    "timeout_seconds_placeholder": "Misalnya 60",
+-    "skip_tls_verify": "Lewati verifikasi TLS",
+-    "skip_tls_verify_tip": "Bila diaktifkan, verifikasi sertifikat SSL/TLS dilewati; berguna untuk sertifikat yang ditandatangani sendiri",
+-    "proxy": "Alamat proksi",
+-    "proxy_tip": "Alamat proksi HTTP",
+-    "proxy_placeholder": "Misalnya http://proxy:8080",
+-    "temperature": "Keacakan (Temperature)",
+-    "temperature_tip": "Mengatur keacakan keluaran: nilai lebih tinggi memberi jawaban lebih beragam, nilai lebih rendah lebih deterministik",
+-    "temperature_placeholder": "Misalnya 0.7",
+-    "max_tokens": "Token maksimum",
+-    "max_tokens_tip": "Jumlah token maksimum untuk satu jawaban model",
+-    "max_tokens_placeholder": "Misalnya 4096",
+-    "context_length": "Panjang konteks",
+-    "context_length_tip": "Ukuran jendela konteks maksimum yang didukung model, dalam token",
+-    "context_length_placeholder": "Misalnya 128000",
+-    "custom_headers": "Header permintaan khusus",
+-    "custom_headers_key": "Nama header",
+-    "custom_headers_value": "Nilai header",
+-    "add_header": "Tambah header",
+-    "custom_params": "Parameter khusus (JSON)",
+-    "custom_params_tip": "Parameter permintaan model tambahan seperti temperature dan top_p, dalam format JSON, misalnya {\"temperature\": 1.0, \"top_p\": 1.0, \"guided_choice\": [\"positive\", \"negative\"]}",
+-    "custom_params_invalid_json": "Masukkan JSON yang valid"
+-  }
++    model_placeholder: 'Masukkan nama model, misalnya gpt-5.4',
++    api_url: 'API URL',
++    api_url_placeholder: 'Masukkan URL API, misalnya https://api.openai.com/v1',
++    api_key: 'API Key',
++    advanced_settings: 'Pengaturan lanjutan',
++    timeout_seconds: 'Batas waktu (detik)',
++    timeout_seconds_tip: 'Batas waktu satu permintaan API, dalam detik',
++    timeout_seconds_placeholder: 'Misalnya 60',
++    skip_tls_verify: 'Lewati verifikasi TLS',
++    skip_tls_verify_tip: 'Bila diaktifkan, verifikasi sertifikat SSL/TLS dilewati; berguna untuk sertifikat yang ditandatangani sendiri',
++    proxy: 'Alamat proksi',
++    proxy_tip: 'Alamat proksi HTTP',
++    proxy_placeholder: 'Misalnya http://proxy:8080',
++    temperature: 'Keacakan (Temperature)',
++    temperature_tip: 'Mengatur keacakan keluaran: nilai lebih tinggi memberi jawaban lebih beragam, nilai lebih rendah lebih deterministik',
++    temperature_placeholder: 'Misalnya 0.7',
++    max_tokens: 'Token maksimum',
++    max_tokens_tip: 'Jumlah token maksimum untuk satu jawaban model',
++    max_tokens_placeholder: 'Misalnya 4096',
++    context_length: 'Panjang konteks',
++    context_length_tip: 'Ukuran jendela konteks maksimum yang didukung model, dalam token',
++    context_length_placeholder: 'Misalnya 128000',
++    custom_headers: 'Header permintaan khusus',
++    custom_headers_key: 'Nama header',
++    custom_headers_value: 'Nilai header',
++    add_header: 'Tambah header',
++    custom_params: 'Parameter khusus (JSON)',
++    custom_params_tip:
++      'Parameter permintaan model tambahan seperti temperature dan top_p, dalam format JSON, misalnya {"temperature": 1.0, "top_p": 1.0, "guided_choice": ["positive", "negative"]}',
++    custom_params_invalid_json: 'Masukkan JSON yang valid',
++  },
+ };
+ 
+ export default id_ID;
+diff --git a/src/pages/aiConfig/llmConfigs/locale/ja_JP.ts b/src/pages/aiConfig/llmConfigs/locale/ja_JP.ts
+index e2e7e59..00aa8a9 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/ja_JP.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/ja_JP.ts
+@@ -1,4 +1,6 @@
++import { runtimeEn } from './runtime';
+ const ja_JP = {
++  runtime: runtimeEn,
+   id: 'ID',
+   title: 'LLM 設定',
+   help: 'LLM 設定は、プラットフォーム内の AI 機能のモデルサポートを提供します。有効にすると、Skill 呼び出し、インテリジェント Q&A、アラート分析、ログトラブルシューティング、監視データの解釈などに使用できます。設定をデフォルトにすると、特定のモデルが割り当てられていない機能のフォールバックオプションになります。',
+diff --git a/src/pages/aiConfig/llmConfigs/locale/ko_KR.ts b/src/pages/aiConfig/llmConfigs/locale/ko_KR.ts
+index b8cf5da..e321b67 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/ko_KR.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/ko_KR.ts
+@@ -1,61 +1,64 @@
++import { runtimeEn } from './runtime';
+ const ko_KR = {
+-  "id": "ID",
+-  "title": "LLM 설정",
+-  "help": "LLM 설정은 플랫폼의 AI 기능에 모델을 제공합니다. 사용으로 설정하면 스킬 호출, 지능형 질의응답, 알림 분석, 로그 문제 해결, 모니터링 데이터 해석 등에 쓸 수 있습니다. 기본값으로 지정하면 모델을 따로 정하지 않은 기능이 이 설정을 사용합니다.",
+-  "name": "이름",
+-  "description": "설명",
+-  "api_type": "공급자 유형",
+-  "model": "모델",
+-  "enabled": "사용 중",
+-  "disabled": "사용 안 함",
+-  "is_default": "기본",
+-  "builtin": "내장",
+-  "is_default_tip": "켜면 LLM 모델이 지정되지 않은 에이전트가 이 모델을 사용합니다",
+-  "add_btn": "새 LLM 설정",
+-  "cannot_delete_when_enabled": "사용 중인 LLM 설정은 삭제할 수 없습니다",
+-  "form": {
+-    "add_title": "새 LLM 설정",
+-    "edit_title": "LLM 설정 수정",
+-    "test_connection": "연결 테스트",
+-    "test_connection_success": "연결에 성공했습니다",
+-    "test_connection_failure": "연결에 실패했습니다",
+-    "name_placeholder": "LLM 설정 이름을 입력하세요",
+-    "description_placeholder": "LLM 설정 설명을 입력하세요",
+-    "api_type_map": {
+-      "openai": "OpenAI 호환",
+-      "claude": "Anthropic Claude",
+-      "gemini": "Google Gemini"
++  runtime: runtimeEn,
++  id: 'ID',
++  title: 'LLM 설정',
++  help: 'LLM 설정은 플랫폼의 AI 기능에 모델을 제공합니다. 사용으로 설정하면 스킬 호출, 지능형 질의응답, 알림 분석, 로그 문제 해결, 모니터링 데이터 해석 등에 쓸 수 있습니다. 기본값으로 지정하면 모델을 따로 정하지 않은 기능이 이 설정을 사용합니다.',
++  name: '이름',
++  description: '설명',
++  api_type: '공급자 유형',
++  model: '모델',
++  enabled: '사용 중',
++  disabled: '사용 안 함',
++  is_default: '기본',
++  builtin: '내장',
++  is_default_tip: '켜면 LLM 모델이 지정되지 않은 에이전트가 이 모델을 사용합니다',
++  add_btn: '새 LLM 설정',
++  cannot_delete_when_enabled: '사용 중인 LLM 설정은 삭제할 수 없습니다',
++  form: {
++    add_title: '새 LLM 설정',
++    edit_title: 'LLM 설정 수정',
++    test_connection: '연결 테스트',
++    test_connection_success: '연결에 성공했습니다',
++    test_connection_failure: '연결에 실패했습니다',
++    name_placeholder: 'LLM 설정 이름을 입력하세요',
++    description_placeholder: 'LLM 설정 설명을 입력하세요',
++    api_type_map: {
++      openai: 'OpenAI 호환',
++      claude: 'Anthropic Claude',
++      gemini: 'Google Gemini',
+     },
+-    "model_placeholder": "모델 이름을 입력하세요. 예: gpt-5.4",
+-    "api_url": "API URL",
+-    "api_url_placeholder": "API 주소를 입력하세요. 예: https://api.openai.com/v1",
+-    "api_key": "API Key",
+-    "advanced_settings": "고급 설정",
+-    "timeout_seconds": "제한 시간 (초)",
+-    "timeout_seconds_tip": "API 요청 한 번의 제한 시간이며 단위는 초입니다",
+-    "timeout_seconds_placeholder": "예: 60",
+-    "skip_tls_verify": "TLS 검증 건너뛰기",
+-    "skip_tls_verify_tip": "켜면 SSL/TLS 인증서 검증을 건너뜁니다. 자체 서명 인증서를 쓸 때 유용합니다",
+-    "proxy": "프록시 주소",
+-    "proxy_tip": "HTTP 프록시 주소",
+-    "proxy_placeholder": "예: http://proxy:8080",
+-    "temperature": "무작위성 (Temperature)",
+-    "temperature_tip": "출력의 무작위성을 조절합니다. 값이 클수록 답변이 다양해지고 작을수록 일관됩니다",
+-    "temperature_placeholder": "예: 0.7",
+-    "max_tokens": "최대 토큰 수",
+-    "max_tokens_tip": "모델이 한 번에 생성하는 최대 토큰 수",
+-    "max_tokens_placeholder": "예: 4096",
+-    "context_length": "컨텍스트 길이",
+-    "context_length_tip": "모델이 지원하는 최대 컨텍스트 창 크기이며 단위는 토큰입니다",
+-    "context_length_placeholder": "예: 128000",
+-    "custom_headers": "사용자 지정 요청 헤더",
+-    "custom_headers_key": "헤더 이름",
+-    "custom_headers_value": "헤더 값",
+-    "add_header": "요청 헤더 추가",
+-    "custom_params": "사용자 지정 매개변수 (JSON)",
+-    "custom_params_tip": "temperature, top_p 같은 모델 요청 매개변수를 JSON 형식으로 추가할 수 있습니다. 예: {\"temperature\": 1.0, \"top_p\": 1.0, \"guided_choice\": [\"positive\", \"negative\"]}",
+-    "custom_params_invalid_json": "올바른 JSON 형식으로 입력하세요"
+-  }
++    model_placeholder: '모델 이름을 입력하세요. 예: gpt-5.4',
++    api_url: 'API URL',
++    api_url_placeholder: 'API 주소를 입력하세요. 예: https://api.openai.com/v1',
++    api_key: 'API Key',
++    advanced_settings: '고급 설정',
++    timeout_seconds: '제한 시간 (초)',
++    timeout_seconds_tip: 'API 요청 한 번의 제한 시간이며 단위는 초입니다',
++    timeout_seconds_placeholder: '예: 60',
++    skip_tls_verify: 'TLS 검증 건너뛰기',
++    skip_tls_verify_tip: '켜면 SSL/TLS 인증서 검증을 건너뜁니다. 자체 서명 인증서를 쓸 때 유용합니다',
++    proxy: '프록시 주소',
++    proxy_tip: 'HTTP 프록시 주소',
++    proxy_placeholder: '예: http://proxy:8080',
++    temperature: '무작위성 (Temperature)',
++    temperature_tip: '출력의 무작위성을 조절합니다. 값이 클수록 답변이 다양해지고 작을수록 일관됩니다',
++    temperature_placeholder: '예: 0.7',
++    max_tokens: '최대 토큰 수',
++    max_tokens_tip: '모델이 한 번에 생성하는 최대 토큰 수',
++    max_tokens_placeholder: '예: 4096',
++    context_length: '컨텍스트 길이',
++    context_length_tip: '모델이 지원하는 최대 컨텍스트 창 크기이며 단위는 토큰입니다',
++    context_length_placeholder: '예: 128000',
++    custom_headers: '사용자 지정 요청 헤더',
++    custom_headers_key: '헤더 이름',
++    custom_headers_value: '헤더 값',
++    add_header: '요청 헤더 추가',
++    custom_params: '사용자 지정 매개변수 (JSON)',
++    custom_params_tip:
++      'temperature, top_p 같은 모델 요청 매개변수를 JSON 형식으로 추가할 수 있습니다. 예: {"temperature": 1.0, "top_p": 1.0, "guided_choice": ["positive", "negative"]}',
++    custom_params_invalid_json: '올바른 JSON 형식으로 입력하세요',
++  },
+ };
+ 
+ export default ko_KR;
+diff --git a/src/pages/aiConfig/llmConfigs/locale/pt_BR.ts b/src/pages/aiConfig/llmConfigs/locale/pt_BR.ts
+index adb95c5..2cc7a56 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/pt_BR.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/pt_BR.ts
+@@ -1,61 +1,64 @@
++import { runtimeEn } from './runtime';
+ const pt_BR = {
+-  "id": "ID",
+-  "title": "Configuração de LLM",
+-  "help": "As configurações de LLM fornecem o modelo por trás dos recursos de IA da plataforma. Uma vez ativadas, podem ser usadas por skills e em perguntas e respostas, análise de alertas, diagnóstico de logs e interpretação de dados de monitoramento. Ao definir uma como padrão, os recursos que não indicarem um modelo específico passam a usá-la.",
+-  "name": "Nome",
+-  "description": "Descrição",
+-  "api_type": "Tipo de provedor",
+-  "model": "Modelo",
+-  "enabled": "Ativado",
+-  "disabled": "Desativado",
+-  "is_default": "Padrão",
+-  "builtin": "Interno",
+-  "is_default_tip": "Quando ativado, este modelo é usado sempre que o agente não tiver um LLM configurado",
+-  "add_btn": "Nova configuração de LLM",
+-  "cannot_delete_when_enabled": "Não é possível excluir uma configuração de LLM ativa",
+-  "form": {
+-    "add_title": "Nova configuração de LLM",
+-    "edit_title": "Editar configuração de LLM",
+-    "test_connection": "Testar conexão",
+-    "test_connection_success": "Conexão bem-sucedida",
+-    "test_connection_failure": "Falha na conexão",
+-    "name_placeholder": "Informe o nome da configuração de LLM",
+-    "description_placeholder": "Informe a descrição da configuração de LLM",
+-    "api_type_map": {
+-      "openai": "Compatível com OpenAI",
+-      "claude": "Anthropic Claude",
+-      "gemini": "Google Gemini"
++  runtime: runtimeEn,
++  id: 'ID',
++  title: 'Configuração de LLM',
++  help: 'As configurações de LLM fornecem o modelo por trás dos recursos de IA da plataforma. Uma vez ativadas, podem ser usadas por skills e em perguntas e respostas, análise de alertas, diagnóstico de logs e interpretação de dados de monitoramento. Ao definir uma como padrão, os recursos que não indicarem um modelo específico passam a usá-la.',
++  name: 'Nome',
++  description: 'Descrição',
++  api_type: 'Tipo de provedor',
++  model: 'Modelo',
++  enabled: 'Ativado',
++  disabled: 'Desativado',
++  is_default: 'Padrão',
++  builtin: 'Interno',
++  is_default_tip: 'Quando ativado, este modelo é usado sempre que o agente não tiver um LLM configurado',
++  add_btn: 'Nova configuração de LLM',
++  cannot_delete_when_enabled: 'Não é possível excluir uma configuração de LLM ativa',
++  form: {
++    add_title: 'Nova configuração de LLM',
++    edit_title: 'Editar configuração de LLM',
++    test_connection: 'Testar conexão',
++    test_connection_success: 'Conexão bem-sucedida',
++    test_connection_failure: 'Falha na conexão',
++    name_placeholder: 'Informe o nome da configuração de LLM',
++    description_placeholder: 'Informe a descrição da configuração de LLM',
++    api_type_map: {
++      openai: 'Compatível com OpenAI',
++      claude: 'Anthropic Claude',
++      gemini: 'Google Gemini',
+     },
+-    "model_placeholder": "Informe o nome do modelo, por exemplo: gpt-5.4",
+-    "api_url": "API URL",
+-    "api_url_placeholder": "Informe o endereço da API, por exemplo: https://api.openai.com/v1",
+-    "api_key": "API Key",
+-    "advanced_settings": "Configurações avançadas",
+-    "timeout_seconds": "Tempo limite (segundos)",
+-    "timeout_seconds_tip": "Tempo limite de uma requisição à API, em segundos",
+-    "timeout_seconds_placeholder": "Por exemplo, 60",
+-    "skip_tls_verify": "Ignorar verificação TLS",
+-    "skip_tls_verify_tip": "Quando ativado, a verificação do certificado SSL/TLS é ignorada, o que é útil com certificados autoassinados",
+-    "proxy": "Endereço do proxy",
+-    "proxy_tip": "Endereço do proxy HTTP",
+-    "proxy_placeholder": "Por exemplo, http://proxy:8080",
+-    "temperature": "Aleatoriedade (Temperature)",
+-    "temperature_tip": "Controla a aleatoriedade da saída: valores mais altos geram respostas mais variadas, valores mais baixos, mais determinísticas",
+-    "temperature_placeholder": "Por exemplo, 0.7",
+-    "max_tokens": "Máximo de tokens",
+-    "max_tokens_tip": "Número máximo de tokens em uma resposta do modelo",
+-    "max_tokens_placeholder": "Por exemplo, 4096",
+-    "context_length": "Tamanho do contexto",
+-    "context_length_tip": "Tamanho máximo da janela de contexto suportada pelo modelo, em tokens",
+-    "context_length_placeholder": "Por exemplo, 128000",
+-    "custom_headers": "Cabeçalhos personalizados",
+-    "custom_headers_key": "Nome do cabeçalho",
+-    "custom_headers_value": "Valor do cabeçalho",
+-    "add_header": "Adicionar cabeçalho",
+-    "custom_params": "Parâmetros personalizados (JSON)",
+-    "custom_params_tip": "Permite parâmetros personalizados na requisição ao modelo, como temperature e top_p, em formato JSON. Exemplo: {\"temperature\": 1.0, \"top_p\": 1.0, \"guided_choice\": [\"positive\", \"negative\"]}",
+-    "custom_params_invalid_json": "Informe um JSON válido"
+-  }
++    model_placeholder: 'Informe o nome do modelo, por exemplo: gpt-5.4',
++    api_url: 'API URL',
++    api_url_placeholder: 'Informe o endereço da API, por exemplo: https://api.openai.com/v1',
++    api_key: 'API Key',
++    advanced_settings: 'Configurações avançadas',
++    timeout_seconds: 'Tempo limite (segundos)',
++    timeout_seconds_tip: 'Tempo limite de uma requisição à API, em segundos',
++    timeout_seconds_placeholder: 'Por exemplo, 60',
++    skip_tls_verify: 'Ignorar verificação TLS',
++    skip_tls_verify_tip: 'Quando ativado, a verificação do certificado SSL/TLS é ignorada, o que é útil com certificados autoassinados',
++    proxy: 'Endereço do proxy',
++    proxy_tip: 'Endereço do proxy HTTP',
++    proxy_placeholder: 'Por exemplo, http://proxy:8080',
++    temperature: 'Aleatoriedade (Temperature)',
++    temperature_tip: 'Controla a aleatoriedade da saída: valores mais altos geram respostas mais variadas, valores mais baixos, mais determinísticas',
++    temperature_placeholder: 'Por exemplo, 0.7',
++    max_tokens: 'Máximo de tokens',
++    max_tokens_tip: 'Número máximo de tokens em uma resposta do modelo',
++    max_tokens_placeholder: 'Por exemplo, 4096',
++    context_length: 'Tamanho do contexto',
++    context_length_tip: 'Tamanho máximo da janela de contexto suportada pelo modelo, em tokens',
++    context_length_placeholder: 'Por exemplo, 128000',
++    custom_headers: 'Cabeçalhos personalizados',
++    custom_headers_key: 'Nome do cabeçalho',
++    custom_headers_value: 'Valor do cabeçalho',
++    add_header: 'Adicionar cabeçalho',
++    custom_params: 'Parâmetros personalizados (JSON)',
++    custom_params_tip:
++      'Permite parâmetros personalizados na requisição ao modelo, como temperature e top_p, em formato JSON. Exemplo: {"temperature": 1.0, "top_p": 1.0, "guided_choice": ["positive", "negative"]}',
++    custom_params_invalid_json: 'Informe um JSON válido',
++  },
+ };
+ 
+ export default pt_BR;
+diff --git a/src/pages/aiConfig/llmConfigs/locale/ru_RU.ts b/src/pages/aiConfig/llmConfigs/locale/ru_RU.ts
+index 68cee1c..9e46539 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/ru_RU.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/ru_RU.ts
+@@ -1,4 +1,6 @@
++import { runtimeEn } from './runtime';
+ const ru_RU = {
++  runtime: runtimeEn,
+   id: 'ID',
+   title: 'LLM Конфиг',
+   help: 'Конфиги LLM обеспечивают поддержку моделей для AI-возможностей внутри платформы. После включения они могут использоваться для вызовов Skill, интеллектуальных Q&A, анализа оповещений, устранения неполадок журналов, интерпретации данных мониторинга и многого другого. Установка конфига по умолчанию сделает его запасным вариантом для функций, которым не назначена конкретная модель.',
+diff --git a/src/pages/aiConfig/llmConfigs/locale/zh_CN.ts b/src/pages/aiConfig/llmConfigs/locale/zh_CN.ts
+index 746dad4..71988ca 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/zh_CN.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/zh_CN.ts
+@@ -1,4 +1,6 @@
++import { runtimeZh } from './runtime';
+ const zh_CN = {
++  runtime: runtimeZh,
+   id: 'ID',
+   title: 'LLM 配置',
+   help: 'LLM 配置用于为平台内 AI 能力提供模型支持。启用后，可用于 Skill 调用及智能问答、告警分析、日志排障、监控数据解读等场景；设为默认后，未单独指定模型的功能会使用该配置。',
+diff --git a/src/pages/aiConfig/llmConfigs/locale/zh_HK.ts b/src/pages/aiConfig/llmConfigs/locale/zh_HK.ts
+index 68b380c..4cf8489 100644
+--- a/src/pages/aiConfig/llmConfigs/locale/zh_HK.ts
++++ b/src/pages/aiConfig/llmConfigs/locale/zh_HK.ts
+@@ -1,4 +1,6 @@
++import { runtimeZh } from './runtime';
+ const zh_HK = {
++  runtime: runtimeZh,
+   id: 'ID',
+   title: 'LLM 配置',
+   help: 'LLM 配置用於為平台內 AI 能力提供模型支持。啟用後，可用於 Skill 調用及智能問答、告警分析、日誌排障、監控數據解讀等場景；設為默認後，未單獨指定模型的功能會使用該配置。',
+diff --git a/src/pages/aiConfig/llmConfigs/pages/AddDrawer.tsx b/src/pages/aiConfig/llmConfigs/pages/AddDrawer.tsx
+index fe0a33a..83579c6 100644
+--- a/src/pages/aiConfig/llmConfigs/pages/AddDrawer.tsx
++++ b/src/pages/aiConfig/llmConfigs/pages/AddDrawer.tsx
+@@ -18,6 +18,7 @@ export default function AddDrawer(props: Props) {
+   const { visible, onOk, onClose } = props;
+   const [form] = Form.useForm();
+ 
++  const [testRevision, setTestRevision] = useState(0);
+   const [testLoading, setTestLoading] = useState(false);
+ 
+   useEffect(() => {
+@@ -29,6 +30,7 @@ export default function AddDrawer(props: Props) {
+ 
+   return (
+     <Drawer
++      destroyOnClose
+       width={700}
+       title={t('form.add_title')}
+       placement='right'
+@@ -56,6 +58,7 @@ export default function AddDrawer(props: Props) {
+                 setTestLoading(true);
+                 testConnection(adjustSubmitValues(values))
+                   .then((res) => {
++                    setTestRevision((v) => v + 1);
+                     if (res.error) {
+                       Modal.error({
+                         title: t('form.test_connection_failure'),
+@@ -89,7 +92,7 @@ export default function AddDrawer(props: Props) {
+       }
+       className='n9e-antd-drawer'
+     >
+-      <FormCpt form={form} />
++      <FormCpt testRevision={testRevision} testLoading={testLoading} form={form} />
+     </Drawer>
+   );
+ }
+diff --git a/src/pages/aiConfig/llmConfigs/pages/EditDrawer.tsx b/src/pages/aiConfig/llmConfigs/pages/EditDrawer.tsx
+index 207a590..ff48f1a 100644
+--- a/src/pages/aiConfig/llmConfigs/pages/EditDrawer.tsx
++++ b/src/pages/aiConfig/llmConfigs/pages/EditDrawer.tsx
+@@ -43,6 +43,7 @@ export default function EditDrawer(props: Props) {
+     },
+   );
+ 
++  const [testRevision, setTestRevision] = useState(0);
+   const [testLoading, setTestLoading] = useState(false);
+ 
+   useEffect(() => {
+@@ -55,6 +56,7 @@ export default function EditDrawer(props: Props) {
+ 
+   return (
+     <Drawer
++      destroyOnClose
+       width={600}
+       title={t('form.edit_title')}
+       placement='right'
+@@ -83,6 +85,7 @@ export default function EditDrawer(props: Props) {
+                 setTestLoading(true);
+                 testConnection(adjustSubmitValues(values))
+                   .then((res) => {
++                    setTestRevision((v) => v + 1);
+                     if (res.error) {
+                       Modal.error({
+                         title: t('form.test_connection_failure'),
+@@ -117,7 +120,7 @@ export default function EditDrawer(props: Props) {
+       className='n9e-antd-drawer'
+     >
+       <Spin spinning={loading}>
+-        <FormCpt form={form} isSystemConfig={isSystemConfig} />
++        <FormCpt testRevision={testRevision} testLoading={testLoading} form={form} isSystemConfig={isSystemConfig} />
+       </Spin>
+     </Drawer>
+   );
+diff --git a/src/pages/aiConfig/llmConfigs/pages/Form.tsx b/src/pages/aiConfig/llmConfigs/pages/Form.tsx
+index 0218dec..3a4089a 100644
+--- a/src/pages/aiConfig/llmConfigs/pages/Form.tsx
++++ b/src/pages/aiConfig/llmConfigs/pages/Form.tsx
+@@ -8,15 +8,20 @@ import { SIZE } from '@/utils/constant';
+ 
+ import { NS } from '../constants';
+ import './style.less';
++import RuntimeConnection from './RuntimeConnection';
+ 
+ interface Props {
+   form: FormInstance;
+   isSystemConfig?: boolean;
++  testRevision?: number;
++  testLoading?: boolean;
+ }
+ 
+ export default function FormCpt(props: Props) {
+   const { t } = useTranslation(NS);
+   const { form, isSystemConfig = false } = props;
++  const apiType = Form.useWatch('api_type', form);
++  const runtime = apiType === 'agent_runtime';
+ 
+   return (
+     <Form form={form} layout='vertical'>
+@@ -45,7 +50,35 @@ export default function FormCpt(props: Props) {
+           <Col span={12}>
+             <Form.Item label={t('api_type')} name='api_type' rules={[{ required: true }]} initialValue='openai'>
+               <Select
++                onChange={(value) => {
++                  const presets: Record<string, string> = {
++                    openai: 'https://api.openai.com/v1',
++                    claude: 'https://api.anthropic.com/v1/messages',
++                    gemini: 'https://generativelanguage.googleapis.com',
++                    openrouter: 'https://openrouter.ai/api/v1',
++                    xai: 'https://api.x.ai/v1',
++                  };
++                  form.setFieldsValue({
++                    api_url: presets[value] || '',
++                    api_key: '',
++                    model: value === 'agent_runtime' ? 'default' : '',
++                    extra_config: {
++                      runtime_connection_id: undefined,
++                      subscription_account_id: undefined,
++                      temperature: undefined,
++                      max_tokens: undefined,
++                      custom_headers: [],
++                      custom_params: '',
++                      skip_tls_verify: false,
++                      proxy: '',
++                      timeout_seconds: value === 'agent_runtime' ? 300 : 60,
++                    },
++                  });
++                }}
+                 options={[
++                  { label: t('runtime.type'), value: 'agent_runtime' },
++                  { label: 'OpenRouter API', value: 'openrouter' },
++                  { label: 'xAI / Grok API', value: 'xai' },
+                   {
+                     label: t('form.api_type_map.openai'),
+                     value: 'openai',
+@@ -64,16 +97,21 @@ export default function FormCpt(props: Props) {
+           </Col>
+           <Col span={12}>
+             <Form.Item label={t('model')} name='model' rules={[{ required: true }]}>
+-              <Input placeholder={t('form.model_placeholder')} />
++              <Input placeholder={runtime ? 'default' : t('form.model_placeholder')} />
+             </Form.Item>
+           </Col>
+         </Row>
+-        <Form.Item label={t('form.api_url')} name='api_url' rules={[{ required: true }]}>
+-          <Input placeholder={t('form.api_url_placeholder')} />
+-        </Form.Item>
+-        <Form.Item label={t('form.api_key')} name='api_key' rules={[{ required: true }]}>
+-          <Input.Password />
+-        </Form.Item>
++        {runtime && <RuntimeConnection form={form} testRevision={props.testRevision} testLoading={props.testLoading} />}
++        {!runtime && (
++          <>
++            <Form.Item label={t('form.api_url')} name='api_url' rules={[{ required: true }]}>
++              <Input placeholder={t('form.api_url_placeholder')} />
++            </Form.Item>
++            <Form.Item label={t('form.api_key')} name='api_key' rules={[{ required: true }]}>
++              <Input.Password />
++            </Form.Item>
++          </>
++        )}
+         <Collapse ghost className='llmconfig-form-collapse'>
+           <Collapse.Panel key='advanced' header={t('form.advanced_settings')} forceRender>
+             <Row gutter={SIZE}>
+@@ -82,79 +120,89 @@ export default function FormCpt(props: Props) {
+                   <InputNumber style={{ width: '100%' }} min={0} placeholder={t('form.timeout_seconds_placeholder')} />
+                 </Form.Item>
+               </Col>
+-              <Col flex='none'>
+-                <Form.Item label={t('form.skip_tls_verify')} tooltip={t('form.skip_tls_verify_tip')} name={['extra_config', 'skip_tls_verify']} valuePropName='checked'>
+-                  <Switch />
+-                </Form.Item>
+-              </Col>
++              {!runtime && (
++                <Col flex='none'>
++                  <Form.Item label={t('form.skip_tls_verify')} tooltip={t('form.skip_tls_verify_tip')} name={['extra_config', 'skip_tls_verify']} valuePropName='checked'>
++                    <Switch />
++                  </Form.Item>
++                </Col>
++              )}
+             </Row>
+-            <Form.Item label={t('form.proxy')} tooltip={t('form.proxy_tip')} name={['extra_config', 'proxy']}>
+-              <Input placeholder={t('form.proxy_placeholder')} />
+-            </Form.Item>
+-            <Form.Item label={t('form.custom_headers')}>
+-              <Form.List name={['extra_config', 'custom_headers']}>
+-                {(fields, { add, remove }) => (
+-                  <>
+-                    {fields.map(({ key, name, ...restField }) => (
+-                      <Row key={key} gutter={SIZE}>
+-                        <Col flex='auto'>
+-                          <Row gutter={SIZE}>
+-                            <Col span={12}>
+-                              <Form.Item {...restField} name={[name, 'key']} rules={[{ required: true, message: '' }]}>
+-                                <Input placeholder={t('form.custom_headers_key')} />
+-                              </Form.Item>
++            {!runtime && (
++              <>
++                <Form.Item label={t('form.proxy')} tooltip={t('form.proxy_tip')} name={['extra_config', 'proxy']}>
++                  <Input placeholder={t('form.proxy_placeholder')} />
++                </Form.Item>
++                <Form.Item label={t('form.custom_headers')}>
++                  <Form.List name={['extra_config', 'custom_headers']}>
++                    {(fields, { add, remove }) => (
++                      <>
++                        {fields.map(({ key, name, ...restField }) => (
++                          <Row key={key} gutter={SIZE}>
++                            <Col flex='auto'>
++                              <Row gutter={SIZE}>
++                                <Col span={12}>
++                                  <Form.Item {...restField} name={[name, 'key']} rules={[{ required: true, message: '' }]}>
++                                    <Input placeholder={t('form.custom_headers_key')} />
++                                  </Form.Item>
++                                </Col>
++                                <Col span={12}>
++                                  <Form.Item {...restField} name={[name, 'value']} rules={[{ required: true, message: '' }]}>
++                                    <Input placeholder={t('form.custom_headers_value')} />
++                                  </Form.Item>
++                                </Col>
++                              </Row>
+                             </Col>
+-                            <Col span={12}>
+-                              <Form.Item {...restField} name={[name, 'value']} rules={[{ required: true, message: '' }]}>
+-                                <Input placeholder={t('form.custom_headers_value')} />
+-                              </Form.Item>
++                            <Col flex='none'>
++                              <Button type='text' onClick={() => remove(name)} icon={<MinusCircleOutlined />} />
+                             </Col>
+                           </Row>
+-                        </Col>
+-                        <Col flex='none'>
+-                          <Button type='text' onClick={() => remove(name)} icon={<MinusCircleOutlined />} />
+-                        </Col>
+-                      </Row>
+-                    ))}
+-                    <Button className='w-full' type='dashed' onClick={() => add()} icon={<PlusOutlined />}>
+-                      {t('form.add_header')}
+-                    </Button>
+-                  </>
+-                )}
+-              </Form.List>
+-            </Form.Item>
+-            <Form.Item
+-              label={t('form.custom_params')}
+-              tooltip={t('form.custom_params_tip')}
+-              name={['extra_config', 'custom_params']}
+-              rules={[
+-                {
+-                  validator: (_, value) => {
+-                    if (!value) return Promise.resolve();
+-                    try {
+-                      JSON.parse(value);
+-                      return Promise.resolve();
+-                    } catch {
+-                      return Promise.reject(new Error(t('form.custom_params_invalid_json')));
+-                    }
+-                  },
+-                },
+-              ]}
+-            >
+-              <Input.TextArea autoSize={{ minRows: 3, maxRows: 8 }} placeholder='{"key": "value"}' />
+-            </Form.Item>
+-            <Row gutter={SIZE}>
+-              <Col span={8}>
+-                <Form.Item label={t('form.temperature')} tooltip={t('form.temperature_tip')} name={['extra_config', 'temperature']}>
+-                  <InputNumber style={{ width: '100%' }} min={0} max={2} step={0.1} placeholder={t('form.temperature_placeholder')} />
++                        ))}
++                        <Button className='w-full' type='dashed' onClick={() => add()} icon={<PlusOutlined />}>
++                          {t('form.add_header')}
++                        </Button>
++                      </>
++                    )}
++                  </Form.List>
+                 </Form.Item>
+-              </Col>
+-              <Col span={8}>
+-                <Form.Item label={t('form.max_tokens')} tooltip={t('form.max_tokens_tip')} name={['extra_config', 'max_tokens']}>
+-                  <InputNumber style={{ width: '100%' }} min={0} placeholder={t('form.max_tokens_placeholder')} />
++                <Form.Item
++                  label={t('form.custom_params')}
++                  tooltip={t('form.custom_params_tip')}
++                  name={['extra_config', 'custom_params']}
++                  rules={[
++                    {
++                      validator: (_, value) => {
++                        if (!value) return Promise.resolve();
++                        try {
++                          JSON.parse(value);
++                          return Promise.resolve();
++                        } catch {
++                          return Promise.reject(new Error(t('form.custom_params_invalid_json')));
++                        }
++                      },
++                    },
++                  ]}
++                >
++                  <Input.TextArea autoSize={{ minRows: 3, maxRows: 8 }} placeholder='{"key": "value"}' />
+                 </Form.Item>
+-              </Col>
+-              <Col span={8}>
++              </>
++            )}
++            <Row gutter={SIZE}>
++              {!runtime && (
++                <>
++                  <Col span={8}>
++                    <Form.Item label={t('form.temperature')} tooltip={t('form.temperature_tip')} name={['extra_config', 'temperature']}>
++                      <InputNumber style={{ width: '100%' }} min={0} max={2} step={0.1} placeholder={t('form.temperature_placeholder')} />
++                    </Form.Item>
++                  </Col>
++                  <Col span={8}>
++                    <Form.Item label={t('form.max_tokens')} tooltip={t('form.max_tokens_tip')} name={['extra_config', 'max_tokens']}>
++                      <InputNumber style={{ width: '100%' }} min={0} placeholder={t('form.max_tokens_placeholder')} />
++                    </Form.Item>
++                  </Col>
++                </>
++              )}
++              <Col span={runtime ? 24 : 8}>
+                 <Form.Item label={t('form.context_length')} tooltip={t('form.context_length_tip')} name={['extra_config', 'context_length']}>
+                   <InputNumber style={{ width: '100%' }} min={0} placeholder={t('form.context_length_placeholder')} />
+                 </Form.Item>
+diff --git a/src/pages/aiConfig/llmConfigs/pages/List.tsx b/src/pages/aiConfig/llmConfigs/pages/List.tsx
+index 847e62a..2aed466 100644
+--- a/src/pages/aiConfig/llmConfigs/pages/List.tsx
++++ b/src/pages/aiConfig/llmConfigs/pages/List.tsx
+@@ -136,6 +136,7 @@ export default function List() {
+                   {
+                     dataIndex: 'api_type',
+                     title: t('api_type'),
++                    render: (val) => (val === 'agent_runtime' ? t('runtime.type') : val),
+                   },
+                   {
+                     dataIndex: 'model',
+diff --git a/src/pages/aiConfig/llmConfigs/types.ts b/src/pages/aiConfig/llmConfigs/types.ts
+index 737d647..6c84c2f 100644
+--- a/src/pages/aiConfig/llmConfigs/types.ts
++++ b/src/pages/aiConfig/llmConfigs/types.ts
+@@ -14,12 +14,14 @@ export interface Item {
+   updated_at: string;
+   updated_by: string;
+ 
+-  api_type: 'openai' | 'claude' | 'gemini';
++  api_type: string;
+   api_url: string;
+   api_key: string;
+   model: string;
+ 
+   extra_config: {
++    runtime_connection_id?: string;
++    subscription_account_id?: string;
+     timeout_seconds?: number;
+     skip_tls_verify?: boolean;
+     proxy?: string;
+@@ -36,12 +38,14 @@ export type FormValues = {
+   description: string;
+   enabled: boolean;
+ 
+-  api_type: 'openai' | 'claude' | 'gemini';
++  api_type: string;
+   api_url: string;
+   api_key: string;
+   model: string;
+ 
+   extra_config: {
++    runtime_connection_id?: string;
++    subscription_account_id?: string;
+     timeout_seconds?: number;
+     skip_tls_verify?: boolean;
+     proxy?: string;
+diff --git a/src/pages/aiConfig/llmConfigs/utils/adjustFormValues.ts b/src/pages/aiConfig/llmConfigs/utils/adjustFormValues.ts
+index f8f687c..4fdb04f 100644
+--- a/src/pages/aiConfig/llmConfigs/utils/adjustFormValues.ts
++++ b/src/pages/aiConfig/llmConfigs/utils/adjustFormValues.ts
+@@ -21,6 +21,15 @@ export function adjustFormValues(values: Item): FormValues {
+     };
+   }
+ 
++  if (values.api_type === 'agent_runtime') {
++    adjustedValues.api_url = '';
++    adjustedValues.api_key = '';
++    adjustedValues.extra_config = {
++      runtime_connection_id: values.extra_config.runtime_connection_id,
++      timeout_seconds: values.extra_config.timeout_seconds,
++      context_length: values.extra_config.context_length,
++    };
++  }
+   return adjustedValues;
+ }
+ 
+@@ -52,5 +61,14 @@ export function adjustSubmitValues(values: FormValues): Item {
+     }
+   }
+ 
++  if (values.api_type === 'agent_runtime') {
++    adjustedValues.api_url = '';
++    adjustedValues.api_key = '';
++    adjustedValues.extra_config = {
++      runtime_connection_id: values.extra_config.runtime_connection_id,
++      timeout_seconds: values.extra_config.timeout_seconds,
++      context_length: values.extra_config.context_length,
++    };
++  }
+   return adjustedValues;
+ }
+diff --git a/scripts/check-ai-config-types.cjs b/scripts/check-ai-config-types.cjs
+new file mode 100644
+index 0000000..ae58a6a
+--- /dev/null
++++ b/scripts/check-ai-config-types.cjs
+@@ -0,0 +1,13 @@
++const ts = require('../node_modules/typescript');
++const path = require('path');
++const configFile = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
++const config = ts.parseJsonConfigFileContent(configFile.config, ts.sys, process.cwd());
++const roots = config.fileNames.filter((f) => f.includes('/aiConfig/llmConfigs/') || f.endsWith('.d.ts'));
++const program = ts.createProgram(roots, { ...config.options, noEmit: true });
++const diagnostics = ts.getPreEmitDiagnostics(program).filter((d) => d.file && d.file.fileName.includes('/aiConfig/llmConfigs/'));
++for (const d of diagnostics) {
++ const pos=d.file.getLineAndCharacterOfPosition(d.start || 0);
++ console.log(`${d.file.fileName}:${pos.line+1}:${pos.character+1}: ${ts.flattenDiagnosticMessageText(d.messageText,'\n')}`);
++}
++console.log(`LLM configuration type errors: ${diagnostics.length}`);
++process.exitCode = diagnostics.length ? 1 : 0;
+diff --git a/src/pages/aiConfig/llmConfigs/locale/runtime.ts b/src/pages/aiConfig/llmConfigs/locale/runtime.ts
+new file mode 100644
+index 0000000..7097268
+--- /dev/null
++++ b/src/pages/aiConfig/llmConfigs/locale/runtime.ts
+@@ -0,0 +1,118 @@
++export const runtimeZh = {
++  testing: '正在测试模型…',
++  verified: '测试成功 · 可对话',
++  test_failed: '最近测试失败 · 请重试',
++  test_detail: '模型 {{model}} · 最近测试 {{time}} · 耗时 {{duration}} ms',
++  step_login: '账号授权',
++  step_test: '测试模型',
++  step_ready: '开始对话',
++  device_instruction: '1. 复制设备码，再打开官方页面粘贴并确认。',
++  copy_code: '复制设备码',
++  copied: '已复制',
++  copy_failed: '浏览器未允许复制，请手动选择设备码复制。',
++  expires: '本次授权剩余 {{seconds}} 秒',
++  return_tip: '2. 在官方页面完成授权后返回，登录状态会自动更新。',
++  login_done: '账号授权成功',
++  next_test: '点击下方“测试连接”验证当前模型，通过后保存即可开始对话。',
++  type: '订阅 / Agent 接入',
++  connection: '账号连接',
++  select_connection: '选择或新建账号连接',
++  new_connection: '新建连接',
++  adapter: '客户端 / 运行器',
++  method: '认证方式',
++  subscription: '订阅账号登录',
++  local: '使用本机 CLI 已登录账号',
++  remote: '远程 Agent',
++  name: '连接名称',
++  create_login: '创建并登录',
++  create: '创建连接',
++  sign_in: '登录 / 重新连接',
++  authorize: '打开官方授权页面',
++  code: '粘贴官方页面的授权码',
++  send_code: '确认授权码',
++  cancel_login: '取消登录',
++  refresh: '刷新状态',
++  disconnect: '移除连接',
++  disconnect_confirm: '移除连接并删除本地凭据？引用它的模型将无法继续调用。',
++  model_tip: '模型填写 default 时使用客户端默认模型，也可填写账号支持的模型 ID。保存前可使用下方“测试连接”验证账号和模型。',
++  local_tip: '使用运行夜莺服务的系统用户已登录的 CLI。请先在该用户的终端完成官方客户端登录。',
++  install_required: '服务器尚未找到 {{command}} 客户端，请安装后刷新状态。',
++  config: '连接配置（JSON）',
++  config_tip: '使用对应 Paperclip 适配器的配置字段。凭据只保存在服务器的私有连接目录。',
++  config_invalid: '连接配置必须是 JSON 对象',
++  name_required: '请输入连接名称',
++  key_required: '请输入 API Key',
++  request_failed: '请求失败，请重试',
++  login_failed: '登录未完成或已过期，请检查客户端和网络后重新登录。',
++  status: {
++    configured: '已配置 · 待测试',
++    not_installed: '客户端未安装',
++    login_required: '待登录 / 验证',
++    signed_in: '已登录 · 待测试模型',
++    starting: '正在启动官方登录',
++    waiting: '等待你完成官方授权',
++    error: '登录未完成',
++    cancelled: '已取消',
++    idle: '未开始登录',
++    expired: '授权已过期，请重新登录',
++  },
++};
++export const runtimeEn = {
++  testing: 'Testing model…',
++  verified: 'Test passed · ready to chat',
++  test_failed: 'Last test failed · retry',
++  test_detail: 'Model {{model}} · Last tested {{time}} · {{duration}} ms',
++  step_login: 'Authorize',
++  step_test: 'Test model',
++  step_ready: 'Chat',
++  device_instruction: '1. Copy the device code, then paste it on the official page and confirm.',
++  copy_code: 'Copy code',
++  copied: 'Copied',
++  copy_failed: 'Clipboard access was denied. Select and copy the code manually.',
++  expires: 'Authorization expires in {{seconds}} seconds',
++  return_tip: '2. Return after authorization. The sign-in status updates automatically.',
++  login_done: 'Account authorized',
++  next_test: 'Use Test connection below to verify this model, then save to start chatting.',
++  type: 'Subscription / Agent',
++  connection: 'Account connection',
++  select_connection: 'Select or create a connection',
++  new_connection: 'New connection',
++  adapter: 'Client / runtime',
++  method: 'Authentication',
++  subscription: 'Subscription sign-in',
++  local: 'Use signed-in local CLI',
++  remote: 'Remote agent',
++  name: 'Connection name',
++  create_login: 'Create and sign in',
++  create: 'Create connection',
++  sign_in: 'Sign in / reconnect',
++  authorize: 'Open official authorization page',
++  code: 'Paste the authorization code',
++  send_code: 'Submit code',
++  cancel_login: 'Cancel sign-in',
++  refresh: 'Refresh status',
++  disconnect: 'Remove connection',
++  disconnect_confirm: 'Remove this connection and local credentials? Referencing models will stop working.',
++  model_tip: 'Use default for the client default model, or enter an available model ID. Test the connection before saving.',
++  local_tip: 'Uses the CLI signed in by the system user running Nightingale. Sign in with the official client in that user’s terminal first.',
++  install_required: '{{command}} was not found on the server. Install it and refresh.',
++  config: 'Connection configuration (JSON)',
++  config_tip: 'Use the corresponding Paperclip adapter fields. Credentials stay in the private server connection directory.',
++  config_invalid: 'Configuration must be a JSON object',
++  name_required: 'Enter a connection name',
++  key_required: 'Enter an API key',
++  request_failed: 'Request failed. Please retry.',
++  login_failed: 'Sign-in failed or expired. Check the client and network, then retry.',
++  status: {
++    configured: 'Configured · test required',
++    not_installed: 'Client not installed',
++    login_required: 'Sign-in / verification required',
++    signed_in: 'Signed in · model test required',
++    starting: 'Starting official sign-in',
++    waiting: 'Waiting for authorization',
++    error: 'Sign-in incomplete',
++    cancelled: 'Cancelled',
++    idle: 'Not started',
++    expired: 'Authorization expired. Sign in again.',
++  },
++};
+diff --git a/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.test.tsx b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.test.tsx
+new file mode 100644
+index 0000000..83e9845
+--- /dev/null
++++ b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.test.tsx
+@@ -0,0 +1,66 @@
++/** @jest-environment jsdom */
++import React from 'react';
++import { Form, Input } from 'antd';
++import { render, screen, fireEvent, waitFor } from '@testing-library/react';
++import RuntimeConnection from './RuntimeConnection';
++import request from '@/utils/request';
++jest.mock('@/utils/request', () => ({ __esModule: true, default: jest.fn() }));
++jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
++let tests: Record<string, unknown>;
++let login: Record<string, unknown>;
++function Harness({ revision = 0 }: { revision?: number }) {
++  const [form] = Form.useForm();
++  return (
++    <Form form={form} initialValues={{ model: 'default', extra_config: { runtime_connection_id: 'account' } }}>
++      <Form.Item name='model'>
++        <Input aria-label='model' />
++      </Form.Item>
++      <RuntimeConnection form={form} testRevision={revision} />
++    </Form>
++  );
++}
++beforeEach(() => {
++  tests = {};
++  login = { status: 'idle' };
++  Object.defineProperty(window, 'matchMedia', { writable: true, value: () => ({ matches: false, addListener() {}, removeListener() {} }) });
++  (request as jest.Mock).mockImplementation((url: string) =>
++    Promise.resolve({
++      dat: url.endsWith('/adapters')
++        ? [{ id: 'codex_local', name: 'Codex', kind: 'local' }]
++        : url.endsWith('/login')
++        ? login
++        : [{ id: 'account', name: 'My account', adapter: 'codex_local', method: 'subscription', status: 'signed_in', installed: true, tests }],
++    }),
++  );
++});
++test('test completion updates the badge, survives remount, and does not certify another model', async () => {
++  const view = render(<Harness />);
++  await screen.findByText('runtime.status.signed_in');
++  tests = { default: { success: true, tested_at: 1700000000, duration_ms: 123 } };
++  view.rerender(<Harness revision={1} />);
++  await screen.findByText('runtime.verified');
++  fireEvent.change(screen.getByLabelText('model'), { target: { value: 'another-model' } });
++  await screen.findByText('runtime.status.signed_in');
++  expect(screen.queryByText('runtime.verified')).toBeNull();
++  view.unmount();
++  render(<Harness />);
++  await screen.findByText('runtime.verified');
++});
++test('expired authorization cannot expose actionable stale device codes', async () => {
++  login = { status: 'waiting', expires_at: 1, prompt: { url: 'https://auth.openai.com/codex/device', code: 'EXPIRED' } };
++  render(<Harness />);
++  await screen.findAllByText('runtime.status.expired');
++  expect(screen.queryByText('EXPIRED')).toBeNull();
++  expect(screen.queryByRole('link')).toBeNull();
++});
++test('restores pending login and does not claim clipboard success when denied', async () => {
++  login = { status: 'waiting', expires_at: Math.floor(Date.now() / 1000) + 600, prompt: { url: 'https://auth.openai.com/codex/device', code: 'TEST-CODE' } };
++  const copy = jest.fn().mockRejectedValue(new Error('denied'));
++  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: copy } });
++  render(<Harness />);
++  await screen.findByText('TEST-CODE');
++  fireEvent.click(screen.getByText('runtime.copy_code'));
++  await screen.findByText('runtime.copy_failed');
++  expect(screen.queryByText('runtime.copied')).toBeNull();
++  expect(copy).toHaveBeenCalledWith('TEST-CODE');
++});
+diff --git a/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.tsx b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.tsx
+new file mode 100644
+index 0000000..ee0cd02
+--- /dev/null
++++ b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.tsx
+@@ -0,0 +1,445 @@
++import React, { useEffect, useRef, useState } from 'react';
++import { Alert, Button, Collapse, Form, Input, Select, Space, Tag, Typography, Popconfirm, Steps } from 'antd';
++import { FormInstance } from 'antd/es/form';
++import { useTranslation } from 'react-i18next';
++import request from '@/utils/request';
++import { NS } from '../constants';
++
++interface Adapter {
++  id: string;
++  name: string;
++  kind: string;
++  command?: string;
++  key_env?: string;
++  help: string;
++}
++interface Connection {
++  id: string;
++  name: string;
++  adapter: string;
++  method: string;
++  status: string;
++  installed: boolean;
++  login_command?: string;
++  tests?: Record<string, { success: boolean; tested_at: number; duration_ms: number }>;
++}
++interface Login {
++  status: string;
++  prompt?: { url?: string; code?: string; prompt?: string };
++  error?: string;
++  expires_at?: number;
++}
++const base = '/api/n9e/ai-connections';
++const call = (url = '', method = 'GET', data?: unknown) => request(base + url, { method, data }).then((res) => res.dat);
++const browserLogin = ['codex_local', 'claude_local', 'grok_local'];
++
++export default function RuntimeConnection({ form, testRevision, testLoading }: { form: FormInstance; testRevision?: number; testLoading?: boolean }) {
++  const { t } = useTranslation(NS);
++  const [adapters, setAdapters] = useState<Adapter[]>([]);
++  const [connections, setConnections] = useState<Connection[]>([]);
++  const [adapterId, setAdapterId] = useState('codex_local');
++  const [method, setMethod] = useState('subscription');
++  const [label, setLabel] = useState('');
++  const [key, setKey] = useState('');
++  const [config, setConfig] = useState('');
++  const [code, setCode] = useState('');
++  const [copied, setCopied] = useState(false);
++  const [now, setNow] = useState(Date.now());
++  const [busy, setBusy] = useState(false);
++  const [error, setError] = useState('');
++  const [login, setLogin] = useState<Login>();
++  const [loginId, setLoginId] = useState('');
++  const [creating, setCreating] = useState<string[]>([]);
++  const mounted = useRef(true);
++  const id = Form.useWatch(['extra_config', 'runtime_connection_id'], form);
++  const model = Form.useWatch('model', form) || 'default';
++  const adapter = adapters.find((a) => a.id === adapterId);
++  const selected = connections.find((c) => c.id === id);
++  const activeLogin = loginId === id && ['starting', 'waiting'].includes(login?.status || '');
++  const expired = activeLogin && !!login?.expires_at && now >= login.expires_at * 1000;
++  const verification = selected?.tests?.[model];
++  const refresh = () =>
++    call().then((items) => {
++      if (mounted.current) setConnections(items);
++    });
++  const report = (e: unknown) => {
++    if (mounted.current) setError(e instanceof Error ? e.message : t('runtime.request_failed'));
++  };
++
++  useEffect(() => {
++    refresh().catch(report);
++  }, [testRevision]);
++  // Restore the server login session when returning to this connection.
++  useEffect(() => {
++    let stopped = false;
++    setLogin(undefined);
++    setLoginId('');
++    setCode('');
++    setCopied(false);
++    if (id)
++      call(`/${id}/login`)
++        .then((state) => {
++          if (!stopped) {
++            setLoginId(id);
++            setLogin(state.status === 'idle' ? undefined : state);
++          }
++        })
++        .catch((e) => {
++          if (!stopped) report(e);
++        });
++    return () => {
++      stopped = true;
++    };
++  }, [id]);
++  useEffect(() => {
++    if (!activeLogin) return;
++    const timer = setInterval(() => setNow(Date.now()), 1000);
++    return () => clearInterval(timer);
++  }, [activeLogin]);
++  // Like Paperclip, attempt automatic copying but only claim success after the write.
++  useEffect(() => {
++    setCopied(false);
++    if (!activeLogin || expired || !login?.prompt?.code) return;
++    let stopped = false;
++    let copiedOnce = false;
++    let copying = false;
++    const copy = () => {
++      if (!document.hasFocus() || copiedOnce || copying || !navigator.clipboard) return;
++      copying = true;
++      navigator.clipboard
++        ?.writeText(login.prompt!.code!)
++        .then(() => {
++          copiedOnce = true;
++          if (!stopped) setCopied(true);
++        })
++        .catch(() => {})
++        .finally(() => {
++          copying = false;
++        });
++    };
++    copy();
++    window.addEventListener('focus', copy);
++    return () => {
++      stopped = true;
++      window.removeEventListener('focus', copy);
++    };
++  }, [login?.prompt?.code, activeLogin, expired]);
++
++  useEffect(() => {
++    mounted.current = true;
++    Promise.all([call('/adapters'), call()])
++      .then(([items, saved]) => {
++        if (!mounted.current) return;
++        setAdapters(items);
++        setConnections(saved);
++        if (!saved.length) setCreating(['new']);
++      })
++      .catch(report);
++    return () => {
++      mounted.current = false;
++    };
++  }, []);
++
++  // Poll only while an explicit login is active; stop on completion or close.
++  useEffect(() => {
++    if (!loginId || !['starting', 'waiting'].includes(login?.status || '')) return;
++    let stopped = false;
++    let timer: ReturnType<typeof setTimeout>;
++    const poll = async () => {
++      try {
++        const next = await call(`/${loginId}/login`);
++        if (stopped) return;
++        setLogin(next);
++        if (next.status === 'signed_in') {
++          setCode('');
++          refresh();
++        } else if (['starting', 'waiting'].includes(next.status)) timer = setTimeout(poll, 2000);
++      } catch (e) {
++        if (!stopped) {
++          report(e);
++          setLogin({ status: 'error' });
++        }
++      }
++    };
++    timer = setTimeout(poll, 1000);
++    return () => {
++      stopped = true;
++      clearTimeout(timer);
++    };
++  }, [loginId, login?.status]);
++
++  const signIn = async (connectionId: string) => {
++    setBusy(true);
++    setError('');
++    setCode('');
++    setCopied(false);
++    try {
++      const state = await call(`/${connectionId}/login`, 'POST');
++      setLoginId(connectionId);
++      setLogin(state);
++      await refresh();
++    } catch (e) {
++      report(e);
++    } finally {
++      setBusy(false);
++    }
++  };
++  const create = async () => {
++    setBusy(true);
++    setError('');
++    try {
++      const parsed = config.trim() ? JSON.parse(config) : {};
++      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('runtime.config_invalid'));
++
++      if (method === 'api' && !key.trim()) throw new Error(t('runtime.key_required'));
++      if (key && method !== 'subscription') parsed.apiKey = key;
++      const saved = await call('', 'POST', { name: label.trim() || adapter?.name || adapterId, adapter: adapterId, method, config: parsed });
++      await refresh();
++      form.setFieldsValue({ extra_config: { runtime_connection_id: saved.id } });
++      setKey('');
++      setConfig('');
++      setLabel('');
++      setCreating([]);
++      if (method === 'subscription') await signIn(saved.id);
++    } catch (e) {
++      report(e);
++    } finally {
++      setBusy(false);
++    }
++  };
++  const status = (value: string) => t(`runtime.status.${value}`, { defaultValue: value });
++
++  return (
++    <div className='llm-runtime-connection'>
++      <Form.Item label={t('runtime.connection')} name={['extra_config', 'runtime_connection_id']} rules={[{ required: true, message: t('runtime.select_connection') }]}>
++        <Select
++          placeholder={t('runtime.select_connection')}
++          options={connections.map((c) => ({ value: c.id, label: `${c.name} · ${adapters.find((a) => a.id === c.adapter)?.name || c.adapter}` }))}
++          onChange={() => {
++            setLogin(undefined);
++            setLoginId('');
++            setError('');
++          }}
++        />
++      </Form.Item>
++      {selected && (
++        <Space wrap className='mb-3'>
++          <Tag color={testLoading || activeLogin ? 'processing' : verification?.success ? 'green' : verification ? 'red' : 'default'}>
++            {testLoading
++              ? t('runtime.testing')
++              : activeLogin
++              ? status(expired ? 'expired' : login!.status)
++              : verification
++              ? t(verification.success ? 'runtime.verified' : 'runtime.test_failed')
++              : status(selected.status)}
++          </Tag>
++          {selected.method === 'subscription' && browserLogin.includes(selected.adapter) && (
++            <Button size='small' disabled={activeLogin && !expired} loading={busy} onClick={() => signIn(selected.id)}>
++              {t('runtime.sign_in')}
++            </Button>
++          )}
++          <Button size='small' onClick={() => refresh().catch(report)}>
++            {t('runtime.refresh')}
++          </Button>
++          <Popconfirm
++            title={t('runtime.disconnect_confirm')}
++            onConfirm={async () => {
++              await call(`/${selected.id}`, 'DELETE');
++              form.setFieldsValue({ extra_config: { runtime_connection_id: undefined } });
++              setLogin(undefined);
++              setLoginId('');
++              await refresh();
++            }}
++          >
++            <Button size='small' danger>
++              {t('runtime.disconnect')}
++            </Button>
++          </Popconfirm>
++        </Space>
++      )}
++      {verification && !activeLogin && (
++        <Typography.Paragraph type='secondary'>
++          {t('runtime.test_detail', { model, time: new Date(verification.tested_at * 1000).toLocaleString(), duration: verification.duration_ms })}
++        </Typography.Paragraph>
++      )}
++      {selected && !selected.installed && (
++        <Alert
++          className='mb-3'
++          type='warning'
++          showIcon
++          message={t('runtime.install_required', { command: adapters.find((a) => a.id === selected.adapter)?.command || selected.adapter })}
++        />
++      )}
++      {selected?.method === 'subscription' && (
++        <Steps
++          size='small'
++          className='mb-3'
++          current={activeLogin || selected.status !== 'signed_in' ? 0 : verification?.success ? 2 : 1}
++          status={expired || login?.status === 'error' ? 'error' : 'process'}
++        >
++          <Steps.Step title={t('runtime.step_login')} />
++          <Steps.Step title={t('runtime.step_test')} />
++          <Steps.Step title={t('runtime.step_ready')} />
++        </Steps>
++      )}
++      {login && loginId === id && login.status !== 'signed_in' && (
++        <Alert
++          className='mb-3'
++          showIcon
++          type={expired || login.status === 'error' ? 'error' : 'info'}
++          message={status(expired ? 'expired' : login.status)}
++          description={
++            <Space direction='vertical' style={{ width: '100%' }}>
++              {activeLogin && !expired && login.prompt?.code && (
++                <>
++                  <Typography.Text>{t('runtime.device_instruction')}</Typography.Text>
++                  <Space wrap>
++                    <Typography.Text code style={{ fontSize: 20, letterSpacing: 2 }}>
++                      {login.prompt.code}
++                    </Typography.Text>
++                    <Button
++                      size='small'
++                      onClick={async () => {
++                        try {
++                          await navigator.clipboard.writeText(login.prompt!.code!);
++                          setCopied(true);
++                        } catch {
++                          setCopied(false);
++                          setError(t('runtime.copy_failed'));
++                        }
++                      }}
++                    >
++                      {t(copied ? 'runtime.copied' : 'runtime.copy_code')}
++                    </Button>
++                  </Space>
++                </>
++              )}
++              {activeLogin && !expired && login.prompt?.url && (
++                <Button type='primary' href={login.prompt.url} target='_blank' rel='noopener noreferrer'>
++                  {t('runtime.authorize')}
++                </Button>
++              )}
++              {activeLogin && !expired && login.expires_at && (
++                <Typography.Text type='secondary'>{t('runtime.expires', { seconds: Math.max(0, Math.ceil((login.expires_at * 1000 - now) / 1000)) })}</Typography.Text>
++              )}
++              {activeLogin && !expired && <Typography.Text type='secondary'>{t('runtime.return_tip')}</Typography.Text>}
++              {activeLogin && !expired && login.prompt?.prompt && (
++                <Space style={{ width: '100%' }}>
++                  <Input.Password value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('runtime.code')} />
++                  <Button
++                    onClick={async () => {
++                      try {
++                        await call(`/${loginId}/login/code`, 'POST', { code });
++                        setCode('');
++                      } catch (e) {
++                        report(e);
++                      }
++                    }}
++                  >
++                    {t('runtime.send_code')}
++                  </Button>
++                </Space>
++              )}
++              {login.error && <span>{t('runtime.login_failed')}</span>}
++              {activeLogin && !expired && (
++                <Button
++                  size='small'
++                  onClick={async () => {
++                    try {
++                      await call(`/${loginId}/login`, 'DELETE');
++                      setLogin({ status: 'cancelled' });
++                    } catch (e) {
++                      report(e);
++                    }
++                  }}
++                >
++                  {t('runtime.cancel_login')}
++                </Button>
++              )}
++            </Space>
++          }
++        />
++      )}
++      {selected?.status === 'signed_in' && !activeLogin && !verification && (
++        <Alert className='mb-3' type='success' showIcon message={t('runtime.login_done')} description={t('runtime.next_test')} />
++      )}
++      {error && <Alert className='mb-3' type='error' showIcon message={error} />}
++      <Collapse activeKey={creating} onChange={(keys) => setCreating(Array.isArray(keys) ? keys : [keys])} className='mb-3'>
++        <Collapse.Panel key='new' header={t('runtime.new_connection')}>
++          <div className='mb-3'>
++            <label>{t('runtime.adapter')}</label>
++            <Select
++              className='w-full'
++              value={adapterId}
++              showSearch
++              optionFilterProp='label'
++              options={adapters.map((a) => ({ value: a.id, label: a.name }))}
++              onChange={(value) => {
++                const next = adapters.find((a) => a.id === value);
++                setAdapterId(value);
++                setKey('');
++                setConfig('');
++                setError('');
++                setMethod(next?.kind === 'remote' ? 'remote' : browserLogin.includes(value) ? 'subscription' : 'local');
++              }}
++            />
++          </div>
++          {adapter && <Typography.Paragraph type='secondary'>{adapter.help}</Typography.Paragraph>}
++          <div className='mb-3'>
++            <label>{t('runtime.method')}</label>
++            <Select
++              className='w-full'
++              value={method}
++              onChange={(value) => {
++                setMethod(value);
++                setKey('');
++              }}
++              options={
++                adapter?.kind === 'remote'
++                  ? [{ value: 'remote', label: t('runtime.remote') }]
++                  : [
++                      ...(browserLogin.includes(adapterId) ? [{ value: 'subscription', label: t('runtime.subscription') }] : []),
++                      { value: 'local', label: t('runtime.local') },
++                      ...(adapter?.key_env ? [{ value: 'api', label: 'API Key' }] : []),
++                    ]
++              }
++            />
++          </div>
++          <div className='mb-3'>
++            <label>{t('runtime.name')}</label>
++            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={adapter?.name} />
++          </div>
++          {(method === 'api' || (method === 'remote' && adapter?.key_env)) && (
++            <div className='mb-3'>
++              <label>API Key</label>
++              <Input.Password value={key} onChange={(e) => setKey(e.target.value)} autoComplete='new-password' />
++            </div>
++          )}
++          {method === 'local' && <Alert className='mb-3' type='info' showIcon message={t('runtime.local_tip')} />}
++          {(method === 'remote' || ['acp', 'process', 'opencode_local', 'pi_local', 'hermes_local'].includes(adapterId)) && (
++            <div className='mb-3'>
++              <label>{t('runtime.config')}</label>
++              <Input.TextArea
++                rows={4}
++                value={config}
++                onChange={(e) => setConfig(e.target.value)}
++                placeholder={
++                  adapterId === 'process' || adapterId === 'acp'
++                    ? '{"command":"/path/to/agent","args":[]}'
++                    : adapterId === 'cursor_cloud'
++                    ? '{"runtimeEnvType":"cloud","repoUrl":"https://github.com/owner/repo"}'
++                    : '{"url":"https://your-agent.example","headers":{}}'
++                }
++              />
++              <Typography.Text type='secondary'>{t('runtime.config_tip')}</Typography.Text>
++            </div>
++          )}
++          <Button type='primary' loading={busy} onClick={create}>
++            {method === 'subscription' ? t('runtime.create_login') : t('runtime.create')}
++          </Button>
++        </Collapse.Panel>
++      </Collapse>
++      <Typography.Paragraph type='secondary'>{t('runtime.model_tip')}</Typography.Paragraph>
++    </div>
++  );
++}
+diff --git a/src/pages/aiConfig/llmConfigs/utils/adjustFormValues.test.ts b/src/pages/aiConfig/llmConfigs/utils/adjustFormValues.test.ts
+new file mode 100644
+index 0000000..a5ffcc8
+--- /dev/null
++++ b/src/pages/aiConfig/llmConfigs/utils/adjustFormValues.test.ts
+@@ -0,0 +1,46 @@
++import { adjustFormValues, adjustSubmitValues } from './adjustFormValues';
++import { FormValues } from '../types';
++
++test('runtime model round-trip preserves connection but clears stale API secrets', () => {
++  const input: FormValues = {
++    name: 'Subscription',
++    description: '',
++    enabled: true,
++    api_type: 'agent_runtime',
++    model: 'default',
++    api_url: 'https://old.example',
++    api_key: 'old-secret',
++    extra_config: {
++      runtime_connection_id: 'account-1',
++      timeout_seconds: 300,
++      context_length: 64000,
++      temperature: 0.7,
++      custom_headers: [{ key: 'Authorization', value: 'old-secret' }],
++      custom_params: '{"old":true}',
++    },
++  };
++  const stored = adjustSubmitValues(input);
++  expect(stored.api_key).toBe('');
++  expect(stored.api_url).toBe('');
++  expect(stored.extra_config).toEqual({ runtime_connection_id: 'account-1', timeout_seconds: 300, context_length: 64000 });
++  expect(adjustFormValues(stored).extra_config.runtime_connection_id).toBe('account-1');
++  expect(input.api_key).toBe('old-secret');
++});
++
++test('API model round-trip keeps headers and provider parameters', () => {
++  const input: FormValues = {
++    name: 'API',
++    description: '',
++    enabled: true,
++    api_type: 'openai',
++    model: 'test',
++    api_url: 'https://api.example/v1',
++    api_key: 'api-secret',
++    extra_config: { custom_headers: [{ key: 'X-Test', value: 'yes' }], custom_params: '{"reasoning_effort":"low"}' },
++  };
++  const stored = adjustSubmitValues(input);
++  expect(stored.api_key).toBe('api-secret');
++  expect(stored.extra_config.custom_headers).toEqual({ 'X-Test': 'yes' });
++  expect(stored.extra_config.custom_params).toEqual({ reasoning_effort: 'low' });
++  expect(adjustFormValues(stored).extra_config.custom_headers).toEqual(input.extra_config.custom_headers);
++});

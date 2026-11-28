@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChatGPT 订阅 · 夜莺</title>
+  <link rel="stylesheet" href="/plugins/chatgpt/style.css">
+  <script src="/plugins/chatgpt/app.js" defer></script>
+</head>
+<body>
+<main>
+  <nav><a href="/">夜莺监控</a><a href="/ai-config/llm-configs">模型配置</a></nav>
+  <header><p class="eyebrow">AI 连接插件</p><h1>使用 ChatGPT 订阅</h1><p>连接你的 ChatGPT 账号，为夜莺 AI 助手提供模型能力。</p></header>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <section id="login" hidden><h2>先登录夜莺</h2><p>此插件需要夜莺管理员权限。</p><a class="button" href="/login?redirect=%2Fplugins%2Fchatgpt">登录夜莺</a></section>
+  <div id="settings" hidden>
+    <section>
+      <div class="section-title"><h2>1. 连接账号</h2><button id="refresh" type="button">刷新</button></div>
+      <p class="muted">授权时选择允许使用 ChatGPT 订阅额度。登录会在当前标签页打开。</p>
+      <form id="connect-form"><label for="label">账号备注</label><div class="inline"><input id="label" maxlength="120" placeholder="例如：我的 ChatGPT"><button class="primary" type="submit">Continue with ChatGPT</button></div></form>
+      <div id="accounts" class="accounts"></div>
+    </section>
+    <section>
+      <h2>2. 配置模型</h2>
+      <form id="config-form">
+        <label for="config">配置</label><select id="config"><option value="">新建订阅模型配置</option></select>
+        <label for="name">配置名称</label><input id="name" required maxlength="255" placeholder="ChatGPT 订阅">
+        <label for="account">订阅账号</label><select id="account" required><option value="">请选择已连接的账号</option></select>
+        <div class="section-title"><label for="model">可用模型</label><button id="reload-models" type="button">刷新模型</button></div>
+        <select id="model" required disabled><option value="">连接账号后加载模型</option></select>
+        <label class="check"><input id="enabled" type="checkbox" checked>启用此配置</label>
+        <label class="check"><input id="default" type="checkbox">设为默认模型</label>
+        <p class="muted">默认模型可供本实例的 AI 助手使用，相关请求将消耗所选账号的订阅额度。首个模型配置会自动成为默认模型。</p>
+        <div class="actions"><button id="test" type="button" disabled>测试连接（使用少量额度）</button><button id="save" class="primary" type="submit" disabled>保存配置</button></div>
+      </form>
+    </section>
+  </div>
+  <footer><strong>Using ChatGPT plan · 使用 ChatGPT 订阅</strong><p>模型、可用性和限额取决于你的账号及授权；原有 API 配置仍可使用。</p><a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">管理 ChatGPT 用量</a><span> · </span><a href="https://developers.openai.com/siwc/token-sharing-open-source" target="_blank" rel="noopener noreferrer">官方接入说明</a></footer>
+</main>
+</body>
+</html>

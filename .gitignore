@@ -90,3 +90,6 @@ n9e.sql
 /aichat-cli
 /a2a-cli
 evallog/
+
+# Reproducible upstream frontend checkout; changes live in front/patches.
+/frontend/

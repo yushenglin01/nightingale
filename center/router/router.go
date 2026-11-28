@@ -1001,6 +1001,8 @@ func (rt *Router) Config(r *gin.Engine) {
 	}
 
 	rt.configRegisterA2A(r)
+	rt.configChatGPTRoutes(r)
+	rt.configAIConnectionRoutes(r)
 
 	rt.configNoRoute(r, &statikFS)
 

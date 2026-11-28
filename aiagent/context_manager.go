@@ -136,7 +136,7 @@ func projectHistory(history []ChatMessage, budget int) []ChatMessage {
 // 调用轮的 Arguments 会原样回放（编辑/导入大盘场景单条几十 KB），必须计入预算；
 // 参数是 JSON、截不得，故只计量不截断。
 func msgSize(m ChatMessage) int {
-	n := len(m.Content)
+	n := len(m.Content) + len(m.Continuation)
 	for _, tc := range m.ToolCalls {
 		n += len(tc.Arguments)
 	}

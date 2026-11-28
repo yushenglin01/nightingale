@@ -129,7 +129,7 @@ func (a *Agent) runNativeLoop(ctx context.Context, req *AgentRequest, messages [
 		// ThinkingBlocks 随 assistant 轮进入上下文与 transcript：Anthropic 系开启
 		// thinking 后，续轮回填这些块（带签名）是 API 硬性要求。ReasoningContent
 		// （OpenAI 兼容端点）只进本回合上下文，不随 transcript 持久化。
-		asstTurn := ChatMessage{Role: "assistant", Content: content, ToolCalls: calls, ThinkingBlocks: out.ThinkingBlocks, ReasoningContent: out.Reasoning, ReasoningField: out.ReasoningField}
+		asstTurn := ChatMessage{Role: "assistant", Content: content, ToolCalls: calls, ThinkingBlocks: out.ThinkingBlocks, ReasoningContent: out.Reasoning, ReasoningField: out.ReasoningField, Continuation: out.Continuation}
 		messages = append(messages, asstTurn)
 		turn := []ChatMessage{asstTurn}
 
@@ -273,6 +273,7 @@ func (a *Agent) runNativeLoop(ctx context.Context, req *AgentRequest, messages [
 
 // nativeLLMResult 是单次原生 LLM 调用聚合后的结果。
 type nativeLLMResult struct {
+	Continuation   string
 	Content        string
 	ToolCalls      []llm.ToolCall
 	ThinkingBlocks []llm.ThinkingBlock // Anthropic 系：带签名，续轮回填
@@ -304,6 +305,7 @@ func (a *Agent) callLLMNative(ctx context.Context, messages []ChatMessage, toolD
 		}
 		content, err := applyFinishReason(genResp.Content, genResp.ToolCalls, genResp.FinishReason, lang, nil)
 		return nativeLLMResult{
+			Continuation:   genResp.Continuation,
 			Content:        content,
 			ToolCalls:      genResp.ToolCalls,
 			ThinkingBlocks: genResp.ThinkingBlocks,
@@ -321,6 +323,7 @@ func (a *Agent) callLLMNative(ctx context.Context, messages []ChatMessage, toolD
 
 	var content, reasoning strings.Builder
 	var out nativeLLMResult
+	completed := false
 	emit := func(chunkType, delta string) {
 		streamChan <- &StreamChunk{
 			Type:      chunkType,
@@ -346,6 +349,9 @@ func (a *Agent) callLLMNative(ctx context.Context, messages []ChatMessage, toolD
 		if chunk.ThinkingBlock != nil {
 			out.ThinkingBlocks = append(out.ThinkingBlocks, *chunk.ThinkingBlock)
 		}
+		if chunk.Continuation != "" {
+			out.Continuation = chunk.Continuation
+		}
 		if chunk.Content != "" {
 			content.WriteString(chunk.Content)
 			emit(StreamTypeContent, chunk.Content)
@@ -355,8 +361,17 @@ func (a *Agent) callLLMNative(ctx context.Context, messages []ChatMessage, toolD
 		}
 		out.ToolCalls = append(out.ToolCalls, chunk.ToolCalls...)
 		if chunk.Done {
+			completed = true
 			break
 		}
+	}
+	// Subscription responses can fail after partial text; absence of the
+	// terminal chunk must never turn cancellation into a successful answer.
+	if a.llmClient.Name() == "chatgpt_subscription" && !completed {
+		if ctx.Err() != nil {
+			return out, ctx.Err()
+		}
+		return out, fmt.Errorf("ChatGPT stream ended without response.completed")
 	}
 
 	out.Reasoning = reasoning.String()

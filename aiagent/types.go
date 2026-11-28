@@ -346,8 +346,9 @@ type runCtx struct {
 // 工具字段是"结构化工具轮"的统一表示（原生 function calling），与
 // llm.Message 一一对应并随 transcript 持久化。
 type ChatMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Continuation string `json:"continuation,omitempty"`
+	Role         string `json:"role"`
+	Content      string `json:"content"`
 
 	// ToolCalls 仅 assistant 轮：本轮发起的工具调用。
 	ToolCalls []llm.ToolCall `json:"tool_calls,omitempty"`
