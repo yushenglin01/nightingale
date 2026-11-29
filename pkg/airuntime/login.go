@@ -84,15 +84,17 @@ func (s *Store) StartLogin(id string) (LoginView, error) {
 			var v LoginView
 			if json.Unmarshal(scanner.Bytes(), &v) == nil && v.Status != "" {
 				l.mu.Lock()
-				v.ExpiresAt = l.view.ExpiresAt
-				l.view = v
+				if ctx.Err() == nil {
+					v.ExpiresAt = l.view.ExpiresAt
+					l.view = v
+				}
 				l.mu.Unlock()
 			}
 		}
 		_ = cmd.Wait()
 		l.mu.Lock()
 		defer l.mu.Unlock()
-		if l.view.Status == "waiting" || l.view.Status == "starting" {
+		if l.view.Status == "waiting" || l.view.Status == "starting" || l.view.Status == "syncing_models" {
 			l.view.Status = "error"
 			l.view.Error = "login_ended_or_expired"
 			l.view.Prompt = nil

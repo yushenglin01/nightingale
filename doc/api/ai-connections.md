@@ -173,6 +173,10 @@ References: [Paperclip adapters](https://github.com/paperclipai/paperclip/tree/m
 
 连接列表的 `tests` 字段按模型 ID 保存最近测试结果（`success`、`tested_at`、`duration_ms`），用于展示历史验证状态。切换模型不会沿用其他模型的成功状态；重新登录会清空旧测试记录，登录前已开始的测试不能覆盖新凭据状态。记录不包含提示词、回复、凭据或供应商错误详情。
 
+Codex / ChatGPT 订阅授权成功后，登录状态进入 `syncing_models`：清除旧账号的模型缓存，在该连接独立的凭据目录中通过 Codex `model/list` 拉取账号模型。同步最长等待 30 秒，不创建对话或发送生成请求。完成后，配置页和当前页面内的聊天模型选择器自动重新读取列表，不会改动已选模型。
+
+登录成功但模型发现失败时仍返回 `signed_in`，同时返回 `error: model_catalog_refresh_failed`；页面单独提示同步失败，不把客户端的内置候选当作账号最新列表。其他运行器仍保留原有登录行为；模型发现目前仅支持 Codex。
+
 ### Manual model selection
 
 The LLM configuration's `model` is the default for new conversations. For

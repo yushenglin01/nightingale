@@ -5268,13 +5268,14 @@ index 0000000..64931a9
 +}
 diff --git a/src/components/AiChatNG/ModelSelector.test.tsx b/src/components/AiChatNG/ModelSelector.test.tsx
 new file mode 100644
-index 0000000..0439c4b
+index 0000000..89d98c5
 --- /dev/null
 +++ b/src/components/AiChatNG/ModelSelector.test.tsx
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,51 @@
 +/** @jest-environment jsdom */
 +import React from 'react';
-+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { notifyRuntimeModelsChanged } from '@/utils/runtimeModels';
 +import request from '@/utils/request';
 +import ModelSelector from './ModelSelector';
 +jest.mock('@/utils/request', () => ({ __esModule: true, default: jest.fn() }));
@@ -5311,17 +5312,29 @@ index 0000000..0439c4b
 +  render(<ModelSelector active={false} onChange={jest.fn()} />);
 +  expect(request).not.toHaveBeenCalled();
 +});
++test('reloads account models after subscription login without changing the chosen model', async () => {
++  const change = jest.fn();
++  render(<ModelSelector value={{ config_id: 7, model: 'model-b' }} onChange={change} />);
++  await screen.findByText('Model B');
++  (request as jest.Mock).mockResolvedValue({ dat: { config_id: 7, default_model: 'model-a', models: [{ id: 'new-model', name: 'New model' }] } });
++  act(() => notifyRuntimeModelsChanged());
++  await screen.findByText('model-b (unavailable; select again)');
++  fireEvent.mouseDown(screen.getByRole('combobox'));
++  await screen.findByText('New model');
++  expect(change).not.toHaveBeenCalled();
++});
 diff --git a/src/components/AiChatNG/ModelSelector.tsx b/src/components/AiChatNG/ModelSelector.tsx
 new file mode 100644
-index 0000000..d069b3c
+index 0000000..bdc8246
 --- /dev/null
 +++ b/src/components/AiChatNG/ModelSelector.tsx
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,94 @@
 +import React from 'react';
 +import { Select, Space, Tooltip, Button } from 'antd';
 +import { ReloadOutlined } from '@ant-design/icons';
 +import { useTranslation } from 'react-i18next';
 +import request from '@/utils/request';
++import { onRuntimeModelsChanged } from '@/utils/runtimeModels';
 +import ReasoningControl, { ReasoningModel, modelEfforts } from './ReasoningControl';
 +import { IS_ENT } from '@/utils/constant';
 +export type ModelSelection = { config_id: number; model: string; reasoning_effort?: string };
@@ -5343,6 +5356,7 @@ index 0000000..d069b3c
 +  const [loading, setLoading] = React.useState(false);
 +  const [error, setError] = React.useState(false);
 +  const [revision, setRevision] = React.useState(0);
++  React.useEffect(() => onRuntimeModelsChanged(() => setRevision((v) => v + 1)), []);
 +  React.useEffect(() => {
 +    if (IS_ENT || !active) return;
 +    let current = true;
@@ -5531,10 +5545,10 @@ index 0000000..2526f82
 +}
 diff --git a/src/pages/aiConfig/llmConfigs/locale/runtime.ts b/src/pages/aiConfig/llmConfigs/locale/runtime.ts
 new file mode 100644
-index 0000000..7097268
+index 0000000..a53e5c2
 --- /dev/null
 +++ b/src/pages/aiConfig/llmConfigs/locale/runtime.ts
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,122 @@
 +export const runtimeZh = {
 +  testing: '正在测试模型…',
 +  verified: '测试成功 · 可对话',
@@ -5581,6 +5595,7 @@ index 0000000..7097268
 +  key_required: '请输入 API Key',
 +  request_failed: '请求失败，请重试',
 +  login_failed: '登录未完成或已过期，请检查客户端和网络后重新登录。',
++  model_sync_failed: '账号已登录，但模型列表同步失败。请检查网络后重新连接；也可填写模型名称并测试。',
 +  status: {
 +    configured: '已配置 · 待测试',
 +    not_installed: '客户端未安装',
@@ -5588,6 +5603,7 @@ index 0000000..7097268
 +    signed_in: '已登录 · 待测试模型',
 +    starting: '正在启动官方登录',
 +    waiting: '等待你完成官方授权',
++    syncing_models: '正在同步可用模型',
 +    error: '登录未完成',
 +    cancelled: '已取消',
 +    idle: '未开始登录',
@@ -5640,6 +5656,7 @@ index 0000000..7097268
 +  key_required: 'Enter an API key',
 +  request_failed: 'Request failed. Please retry.',
 +  login_failed: 'Sign-in failed or expired. Check the client and network, then retry.',
++  model_sync_failed: 'Signed in, but the model list could not be synced. Check the network and reconnect, or enter a model name and test it.',
 +  status: {
 +    configured: 'Configured · test required',
 +    not_installed: 'Client not installed',
@@ -5647,6 +5664,7 @@ index 0000000..7097268
 +    signed_in: 'Signed in · model test required',
 +    starting: 'Starting official sign-in',
 +    waiting: 'Waiting for authorization',
++    syncing_models: 'Syncing available models',
 +    error: 'Sign-in incomplete',
 +    cancelled: 'Cancelled',
 +    idle: 'Not started',
@@ -5655,14 +5673,15 @@ index 0000000..7097268
 +};
 diff --git a/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.test.tsx b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.test.tsx
 new file mode 100644
-index 0000000..83e9845
+index 0000000..058fa76
 --- /dev/null
 +++ b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.test.tsx
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,92 @@
 +/** @jest-environment jsdom */
 +import React from 'react';
 +import { Form, Input } from 'antd';
-+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
++import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
++import { onRuntimeModelsChanged } from '@/utils/runtimeModels';
 +import RuntimeConnection from './RuntimeConnection';
 +import request from '@/utils/request';
 +jest.mock('@/utils/request', () => ({ __esModule: true, default: jest.fn() }));
@@ -5725,17 +5744,43 @@ index 0000000..83e9845
 +  expect(screen.queryByText('runtime.copied')).toBeNull();
 +  expect(copy).toHaveBeenCalledWith('TEST-CODE');
 +});
++test('keeps polling during model sync and refreshes selectors once login finishes', async () => {
++  jest.useFakeTimers();
++  const refresh = jest.fn();
++  const unsubscribe = onRuntimeModelsChanged(refresh);
++  try {
++    login = { status: 'syncing_models', expires_at: Math.floor(Date.now() / 1000) + 600 };
++    render(<Harness />);
++    await screen.findAllByText('runtime.status.syncing_models');
++    expect(refresh).not.toHaveBeenCalled();
++    login = { status: 'signed_in' };
++    await act(async () => jest.advanceTimersByTime(2000));
++    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
++    expect(screen.queryByText('runtime.status.syncing_models')).toBeNull();
++  } finally {
++    unsubscribe();
++    jest.useRealTimers();
++  }
++});
++test('reports model sync failure separately from successful authorization', async () => {
++  login = { status: 'signed_in', error: 'model_catalog_refresh_failed' };
++  render(<Harness />);
++  await screen.findByText('runtime.model_sync_failed');
++  await screen.findByText('runtime.login_done');
++  expect(screen.queryByText('runtime.login_failed')).toBeNull();
++});
 diff --git a/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.tsx b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.tsx
 new file mode 100644
-index 0000000..6392a24
+index 0000000..14b63f8
 --- /dev/null
 +++ b/src/pages/aiConfig/llmConfigs/pages/RuntimeConnection.tsx
-@@ -0,0 +1,446 @@
+@@ -0,0 +1,454 @@
 +import React, { useEffect, useRef, useState } from 'react';
 +import { Alert, Button, Collapse, Form, Input, Select, Space, Tag, Typography, Popconfirm, Steps } from 'antd';
 +import { FormInstance } from 'antd/es/form';
 +import { useTranslation } from 'react-i18next';
 +import request from '@/utils/request';
++import { notifyRuntimeModelsChanged } from '@/utils/runtimeModels';
 +import { NS } from '../constants';
 +
 +interface Adapter {
@@ -5789,7 +5834,7 @@ index 0000000..6392a24
 +  const effort = Form.useWatch(['extra_config', 'reasoning_effort'], form);
 +  const adapter = adapters.find((a) => a.id === adapterId);
 +  const selected = connections.find((c) => c.id === id);
-+  const activeLogin = loginId === id && ['starting', 'waiting'].includes(login?.status || '');
++  const activeLogin = loginId === id && ['starting', 'waiting', 'syncing_models'].includes(login?.status || '');
 +  const expired = activeLogin && !!login?.expires_at && now >= login.expires_at * 1000;
 +  const verification = selected?.tests?.[effort ? `${model}#reasoning=${effort}` : model];
 +  const refresh = () =>
@@ -5799,6 +5844,10 @@ index 0000000..6392a24
 +  const report = (e: unknown) => {
 +    if (mounted.current) setError(e instanceof Error ? e.message : t('runtime.request_failed'));
 +  };
++
++  useEffect(() => {
++    if (loginId === id && login?.status === 'signed_in') notifyRuntimeModelsChanged();
++  }, [id, loginId, login?.status]);
 +
 +  useEffect(() => {
 +    refresh().catch(report);
@@ -5876,7 +5925,7 @@ index 0000000..6392a24
 +
 +  // Poll only while an explicit login is active; stop on completion or close.
 +  useEffect(() => {
-+    if (!loginId || !['starting', 'waiting'].includes(login?.status || '')) return;
++    if (!loginId || !['starting', 'waiting', 'syncing_models'].includes(login?.status || '')) return;
 +    let stopped = false;
 +    let timer: ReturnType<typeof setTimeout>;
 +    const poll = async () => {
@@ -5886,8 +5935,8 @@ index 0000000..6392a24
 +        setLogin(next);
 +        if (next.status === 'signed_in') {
 +          setCode('');
-+          refresh();
-+        } else if (['starting', 'waiting'].includes(next.status)) timer = setTimeout(poll, 2000);
++          refresh().catch(report);
++        } else if (['starting', 'waiting', 'syncing_models'].includes(next.status)) timer = setTimeout(poll, 2000);
 +      } catch (e) {
 +        if (!stopped) {
 +          report(e);
@@ -6056,7 +6105,7 @@ index 0000000..6392a24
 +              {activeLogin && !expired && login.expires_at && (
 +                <Typography.Text type='secondary'>{t('runtime.expires', { seconds: Math.max(0, Math.ceil((login.expires_at * 1000 - now) / 1000)) })}</Typography.Text>
 +              )}
-+              {activeLogin && !expired && <Typography.Text type='secondary'>{t('runtime.return_tip')}</Typography.Text>}
++              {activeLogin && !expired && login.status !== 'syncing_models' && <Typography.Text type='secondary'>{t('runtime.return_tip')}</Typography.Text>}
 +              {activeLogin && !expired && login.prompt?.prompt && (
 +                <Space style={{ width: '100%' }}>
 +                  <Input.Password value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('runtime.code')} />
@@ -6093,6 +6142,9 @@ index 0000000..6392a24
 +            </Space>
 +          }
 +        />
++      )}
++      {loginId === id && login?.status === 'signed_in' && login.error === 'model_catalog_refresh_failed' && (
++        <Alert className='mb-3' type='warning' showIcon message={t('runtime.model_sync_failed')} />
 +      )}
 +      {selected?.status === 'signed_in' && !activeLogin && !verification && (
 +        <Alert className='mb-3' type='success' showIcon message={t('runtime.login_done')} description={t('runtime.next_test')} />
@@ -6219,15 +6271,16 @@ index 0000000..eb1046d
 +});
 diff --git a/src/pages/aiConfig/llmConfigs/pages/RuntimeModel.tsx b/src/pages/aiConfig/llmConfigs/pages/RuntimeModel.tsx
 new file mode 100644
-index 0000000..5aae486
+index 0000000..22001c4
 --- /dev/null
 +++ b/src/pages/aiConfig/llmConfigs/pages/RuntimeModel.tsx
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,74 @@
 +import React from 'react';
 +import { AutoComplete, Form } from 'antd';
 +import { FormInstance } from 'antd/es/form';
 +import { useTranslation } from 'react-i18next';
 +import request from '@/utils/request';
++import { onRuntimeModelsChanged } from '@/utils/runtimeModels';
 +import ReasoningControl, { ReasoningModel, modelEfforts } from '@/components/AiChatNG/ReasoningControl';
 +export default function RuntimeModel({ form }: { form: FormInstance }) {
 +  const { i18n } = useTranslation();
@@ -6238,6 +6291,8 @@ index 0000000..5aae486
 +  const effort = Form.useWatch(['extra_config', 'reasoning_effort'], form);
 +  const levels = modelEfforts(models, selectedModel);
 +  const [failed, setFailed] = React.useState(false);
++  const [revision, setRevision] = React.useState(0);
++  React.useEffect(() => onRuntimeModelsChanged(() => setRevision((v) => v + 1)), []);
 +  React.useEffect(() => {
 +    setModels([]);
 +    setFailed(false);
@@ -6253,7 +6308,7 @@ index 0000000..5aae486
 +    return () => {
 +      current = false;
 +    };
-+  }, [connection]);
++  }, [connection, revision]);
 +  return (
 +    <>
 +      {' '}
@@ -7084,4 +7139,20 @@ index 0000000..28b4b33
 +}
 +export async function setTargetConnection(hostID: string, ident: string): Promise<Host> {
 +  return (await request(`/api/n9e/ssh-ops/hosts/${encodeURIComponent(hostID)}/target`, { silence: true, method: RequestMethod.Put, data: { target_ident: ident } })).dat;
++}
+diff --git a/src/utils/runtimeModels.ts b/src/utils/runtimeModels.ts
+new file mode 100644
+index 0000000..6ce6103
+--- /dev/null
++++ b/src/utils/runtimeModels.ts
+@@ -0,0 +1,10 @@
++const modelCatalogChanged = 'n9e:runtime-models-changed';
++
++export function notifyRuntimeModelsChanged() {
++  window.dispatchEvent(new Event(modelCatalogChanged));
++}
++
++export function onRuntimeModelsChanged(refresh: () => void) {
++  window.addEventListener(modelCatalogChanged, refresh);
++  return () => window.removeEventListener(modelCatalogChanged, refresh);
 +}

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { parseDeviceLoginPrompt } from '@paperclipai/adapter-codex-local/server';
 import { parseSetupTokenPrompt, parseSetupTokenCredential } from '@paperclipai/adapter-claude-local/server';
 import { parseGrokDeviceLoginPrompt } from '@paperclipai/adapter-grok-local/server';
+import { refreshCodexModels } from './models.mjs';
 
 const send = value => process.stdout.write(JSON.stringify(value) + '\n');
 const input = createInterface({ input: process.stdin });
@@ -59,8 +60,18 @@ input.on('line', async line => {
           if (!credential) throw new Error('missing token');
           await writeFile(path.join(home, 'login-env.json'), JSON.stringify({ CLAUDE_CODE_OAUTH_TOKEN: credential }), { mode: 0o600 });
         }
+        let catalogError;
+        if (adapter === 'codex_local') {
+          send({ status: 'syncing_models' });
+          try {
+            await refreshCodexModels({ home });
+          } catch {
+            // Authentication succeeded; discovery failure must not misreport it.
+            catalogError = 'model_catalog_refresh_failed';
+          }
+        }
         await writeFile(path.join(home, 'login-complete'), new Date().toISOString(), { mode: 0o600 });
-        send({ status: 'signed_in' });
+        send({ status: 'signed_in', ...(catalogError ? { error: catalogError } : {}) });
         process.exit(0);
       } catch {
         send({ status: 'error', error: 'login_incomplete' });
