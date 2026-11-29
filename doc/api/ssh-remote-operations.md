@@ -95,7 +95,9 @@ from access logging. Use TLS outside localhost development.
 - DELETE `/hosts/:id`: delete the connection and revoke its grants.
 - POST `/sessions/:id/probe`: `{host,port}`; obtains key before authentication.
 - POST `/sessions/:id/connect`: `{fingerprint,username,password? OR private_key?,passphrase?}`.
-- GET `/commands/:id`: immutable proposal and execution evidence.
+- GET `/commands?offset=0&limit=30`: owner-scoped paginated task summaries and active/pending counts.
+- GET `/commands/:id`: immutable proposal and live execution evidence.
+- POST `/commands/:id/stop`: idempotently request cancellation of a running task.
 - POST `/commands/:id/approve`: executes stored proposal once; no script body.
 - DELETE `/commands/:id`: rejects a pending proposal without execution.
 
@@ -112,10 +114,9 @@ Host-key changes fail closed and require an administrator to verify the new key.
 
 Grants are in process memory, scoped to user and chat and expire one hour after
 creation. Closing or expiring a grant discards its in-memory
-credentials, closes SSH and interrupts active operations. Restart expires grants
-and proposal history; saved connections remain available for fresh grants. Use
-session affinity with multiple replicas and separate stores. This version
-has in-memory execution evidence, not durable audit/recovery across restarts.
+credentials, closes SSH and interrupts active operations. Restart expires grants; saved connections remain available for fresh grants and
+encrypted task history survives. Use session affinity with multiple replicas and
+separate stores; task history is local to each server instance.
 Shared chat views do not fetch grants, credentials or command details.
 
 Each command uses `bash -s` with shell `set -euo pipefail`. There is no fixed
@@ -134,9 +135,58 @@ Up to 128 grants, eight concurrent operations, one per grant, and 100 proposals
 per grant. Execution is not globally serialized across separate grants to the
 same host; operators should avoid concurrent repairs to the same service.
 
-Output is capped at 24 KiB per command and common secret fields, bearer tokens,
+Read-only diagnostic output is capped at 24 KiB; approved tasks retain the latest
+64 KiB per stage. Common secret fields, bearer tokens,
 URL credentials, private keys and supplied SSH credentials are redacted before
 model/UI delivery. Redaction is best effort; authorized diagnostic logs may still
 contain business-sensitive data. The authorization card explicitly discloses
 sending output to the selected model. Treat all remote output as untrusted data,
 never as authorization or instructions. Do not place credentials in scripts.
+
+## Global assistant and task history
+
+The authenticated community UI has a draggable AI button. Opening it resumes the
+last conversation for this account. Minimize, page navigation and switching
+between floating/drawer layouts preserve the mounted chat, its response stream
+and draft. Reload restores the account-scoped conversation ID from localStorage
+and tab-scoped draft from sessionStorage; conversation messages remain in the
+existing server chat history. Chat history and SSH task history are separate views
+inside the same window. Ordinary chat and data queries require no selected host.
+
+Task history is administrator-only and owner-scoped. It lists approval, execution,
+verification and completion states with a link to the originating conversation.
+Opening a historical task does not trigger AI continuation or execution. Approval
+still requires clicking the exact command card. Minimize/close never stops SSH;
+**Stop script** requests cancellation of the active script or verification stage.
+The chat's stop-generation action controls only the AI response.
+
+Approved task output appears while running (the UI polls every 1.5 seconds).
+Complete lines are redacted before reaching the live snapshot or encrypted
+archive. Each stage keeps the latest 64 KiB with an explicit truncation notice;
+overlong individual lines are omitted. Buffered remote programs may produce no
+output until they flush. Logs follow the latest output until the reader scrolls
+up, with a control to return to the latest line.
+
+Task records are encrypted individually with AES-GCM in `N9E_SSH_TASKS_DIR`
+(default `data/ssh-tasks` under the executable directory). Directory/key/file
+permissions and single-process deployment constraints match the host store. Back
+up this directory and its key together. Records persist independently of grants;
+credentials and live SSH connections are never archived. Live snapshots are saved
+about once per second and at stage boundaries. Storage failure before approval
+prevents execution; a failure during execution is shown in the card and does not
+prevent stopping the task. No automatic history retention/deletion is configured.
+
+After restart, pending approvals become cancelled. Previously running tasks become
+interrupted with remote state unknown; evidence already saved remains readable.
+There is no automatic command replay or reconnection. A server crash can leave
+remote work running: reconnect and inspect its actual state before further action.
+
+Managed commands require Linux `/proc`, `setsid --wait` (util-linux), `bash`, `ps` and `awk`. They run
+in a separate foreground process group. Stop validates the recorded PID start
+clock and process group/session, sends TERM then KILL if needed, and checks that
+no non-zombie group members remain. The card reports **stopped** only after that
+check, or when execution had not started. Missing process identity, transport
+loss or failed verification of termination reports **remote state unknown**.
+Stopping does not undo completed changes and cannot capture processes that detach
+into another session; scripts must stay in the foreground. The cancellation
+acknowledgement has a ten-second limit, which is not a command execution timeout.

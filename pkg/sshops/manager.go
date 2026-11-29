@@ -41,8 +41,19 @@ type Result struct {
 	Error      string `json:"error,omitempty"`
 	StartedAt  int64  `json:"started_at"`
 	FinishedAt int64  `json:"finished_at"`
+	StopStatus string `json:"stop_status,omitempty"`
 }
 type Proposal struct {
+	OwnerID             int64   `json:"owner_id"`
+	ChatID              string  `json:"chat_id"`
+	HostID              string  `json:"host_id,omitempty"`
+	Stage               string  `json:"stage"`
+	StartedAt           int64   `json:"started_at"`
+	UpdatedAt           int64   `json:"updated_at"`
+	FinishedAt          int64   `json:"finished_at"`
+	StopStatus          string  `json:"stop_status,omitempty"`
+	StopReason          string  `json:"stop_reason,omitempty"`
+	RecordError         string  `json:"record_error,omitempty"`
 	ID                  string  `json:"id"`
 	SessionID           string  `json:"session_id"`
 	Host                string  `json:"host"`
@@ -68,6 +79,7 @@ type session struct {
 	cancel  context.CancelFunc
 }
 type Manager struct {
+	store     *taskStore
 	mu        sync.Mutex
 	sessions  map[string]*session
 	proposals map[string]*Proposal
@@ -110,11 +122,6 @@ func (m *Manager) expire(id string) {
 		m.closeLocked(s)
 		delete(m.sessions, id)
 	}
-	for k, p := range m.proposals {
-		if p.SessionID == id {
-			delete(m.proposals, k)
-		}
-	}
 }
 func (m *Manager) closeLocked(s *session) {
 	s.Phase = "closed"
@@ -122,13 +129,28 @@ func (m *Manager) closeLocked(s *session) {
 	if s.cancel != nil {
 		s.cancel()
 	}
-	if s.client != nil {
+	if s.client != nil && !s.busy {
 		s.client.Close()
 		s.client = nil
 	}
 	for _, p := range m.proposals {
-		if p.SessionID == s.ID && p.Phase == "pending" {
+		if p.SessionID != s.ID {
+			continue
+		}
+		if p.Phase == "pending" {
 			p.Phase = "cancelled"
+			p.Stage = "done"
+			p.FinishedAt = time.Now().Unix()
+			p.StopReason = "authorization_expired"
+			p.UpdatedAt = p.FinishedAt
+			_ = m.saveLocked(p)
+		}
+		if p.Phase == "running" {
+			p.Phase = "stopping"
+			p.StopStatus = "requested"
+			p.StopReason = "authorization_expired"
+			p.UpdatedAt = time.Now().Unix()
+			_ = m.saveLocked(p)
 		}
 	}
 }
@@ -271,6 +293,10 @@ func (m *Manager) Diagnose(ctx context.Context, id string, owner int64, chat, ac
 	m.mu.Lock()
 	s.busy = false
 	s.cancel = nil
+	if s.Phase == "closed" && s.client != nil {
+		s.client.Close()
+		s.client = nil
+	}
 	m.mu.Unlock()
 	return r, nil
 }
@@ -361,9 +387,12 @@ func (m *Manager) ProposeWithService(id string, owner int64, chat, reason, comma
 			return Proposal{}, errors.New("ssh_ops_secret_in_command")
 		}
 	}
-	p := &Proposal{ID: uuid.NewString(), SessionID: id, Host: s.Host, Username: s.Username, Reason: reason, Command: command, VerifyCommand: verify, VerificationService: service, Phase: "pending", CreatedAt: time.Now().Unix()}
+	p := &Proposal{OwnerID: owner, ChatID: chat, HostID: s.hostID, Stage: "pending", UpdatedAt: time.Now().Unix(), ID: uuid.NewString(), SessionID: id, Host: s.Host, Username: s.Username, Reason: reason, Command: command, VerifyCommand: verify, VerificationService: service, Phase: "pending", CreatedAt: time.Now().Unix()}
+	if err := m.saveLocked(p); err != nil {
+		return Proposal{}, err
+	}
 	m.proposals[p.ID] = p
-	return *p, nil
+	return cloneProposal(p), nil
 }
 func cloneProposal(p *Proposal) Proposal {
 	b, _ := json.Marshal(p)
@@ -374,11 +403,8 @@ func cloneProposal(p *Proposal) Proposal {
 func (m *Manager) Proposal(id string, owner int64, chat string) (Proposal, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	p := m.proposals[id]
-	if p == nil {
-		return Proposal{}, ErrUnavailable
-	}
-	if _, e := m.owned(p.SessionID, owner, chat); e != nil {
+	p, e := m.taskOwned(id, owner, chat)
+	if e != nil {
 		return Proposal{}, e
 	}
 	return cloneProposal(p), nil
@@ -389,11 +415,8 @@ func (m *Manager) Proposal(id string, owner int64, chat string) (Proposal, error
 func (m *Manager) Approve(id string, owner int64) (Proposal, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	p := m.proposals[id]
-	if p == nil {
-		return Proposal{}, ErrUnavailable
-	}
-	if _, e := m.owned(p.SessionID, owner, ""); e != nil {
+	p, e := m.taskOwned(id, owner, "")
+	if e != nil {
 		return Proposal{}, e
 	}
 	if p.Phase != "pending" {
@@ -403,58 +426,121 @@ func (m *Manager) Approve(id string, owner int64) (Proposal, error) {
 	if e != nil {
 		return Proposal{}, e
 	}
-	// Approved work outlives the HTTP request and has no fixed execution deadline.
-	// Revoking or expiring the grant still cancels the action and its checks.
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
 	p.Phase = "running"
-	initial := *p
-	go func() {
-		defer cancel()
-		actionStarted := time.Now().Unix()
-		r := m.runner(ctx, client, initial.Command, secrets)
-		var v *Result
-		if r.Error == "" && r.ExitCode == 0 && ctx.Err() == nil {
-			result := m.runner(ctx, client, initial.VerifyCommand, secrets)
-			v = &result
-		}
-		var recovery *Result
-		if initial.VerificationService != "" && ctx.Err() == nil && r.Error == "" {
-			check := m.runner(ctx, client, recoveryCommand(initial.VerificationService, actionStarted), secrets)
-			recovery = &check
-		}
-		m.mu.Lock()
-		defer m.mu.Unlock()
+	p.Stage = "executing"
+	p.StartedAt = time.Now().Unix()
+	p.UpdatedAt = p.StartedAt
+	if e = m.saveLocked(p); e != nil {
 		s.busy = false
 		s.cancel = nil
-		p.Result = &r
-		p.Verification = v
-		p.RecoveryCheck = recovery
-		p.Phase = "failed"
-		if r.ExitCode == 0 && r.Error == "" && v != nil && v.ExitCode == 0 && v.Error == "" && (initial.VerificationService == "" || (recovery != nil && recovery.ExitCode == 0 && recovery.Error == "")) {
-			p.Phase = "succeeded"
-		}
-		if ctx.Err() != nil || r.Error == "ssh_ops_interrupted" || (v != nil && v.Error == "ssh_ops_interrupted") || (recovery != nil && recovery.Error == "ssh_ops_interrupted") {
-			p.Phase = "interrupted"
-		}
-	}()
+		cancel()
+		p.Phase = "pending"
+		p.Stage = "pending"
+		p.StartedAt = 0
+		return Proposal{}, e
+	}
+	initial := cloneProposal(p)
+	go m.execute(ctx, cancel, s, client, secrets, p, initial)
 	return initial, nil
 }
+
+func (m *Manager) execute(ctx context.Context, cancel context.CancelFunc, s *session, client *ssh.Client, secrets []string, p *Proposal, initial Proposal) {
+	defer cancel()
+	finished := make(chan struct{})
+	defer close(finished)
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-finished:
+				return
+			case <-ticker.C:
+				m.mu.Lock()
+				if p.Phase == "running" || p.Phase == "stopping" {
+					_ = m.saveLocked(p)
+				}
+				m.mu.Unlock()
+			}
+		}
+	}()
+	runStage := func(stage, command string, slot **Result) Result {
+		m.mu.Lock()
+		p.Stage = stage
+		p.UpdatedAt = time.Now().Unix()
+		_ = m.saveLocked(p)
+		m.mu.Unlock()
+		hooks := &executionHooks{output: func(r Result) { m.mu.Lock(); defer m.mu.Unlock(); *slot = &r; p.UpdatedAt = time.Now().Unix() }}
+		r := m.runner(context.WithValue(ctx, executionHooksKey{}, hooks), client, command, secrets)
+		m.mu.Lock()
+		*slot = &r
+		p.UpdatedAt = time.Now().Unix()
+		_ = m.saveLocked(p)
+		m.mu.Unlock()
+		return r
+	}
+	r := runStage("executing", initial.Command, &p.Result)
+	var v, recovery *Result
+	if r.Error == "" && r.ExitCode == 0 && ctx.Err() == nil {
+		result := runStage("verifying", initial.VerifyCommand, &p.Verification)
+		v = &result
+	}
+	if initial.VerificationService != "" && ctx.Err() == nil && r.Error == "" {
+		result := runStage("recovery", recoveryCommand(initial.VerificationService, initial.StartedAt), &p.RecoveryCheck)
+		recovery = &result
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s.busy = false
+	s.cancel = nil
+	if s.Phase == "closed" && s.client != nil {
+		s.client.Close()
+		s.client = nil
+	}
+	p.Phase = "failed"
+	if r.ExitCode == 0 && r.Error == "" && v != nil && v.ExitCode == 0 && v.Error == "" && (initial.VerificationService == "" || (recovery != nil && recovery.ExitCode == 0 && recovery.Error == "")) {
+		p.Phase = "succeeded"
+	}
+	if r.Error == "ssh_ops_disconnected" || (v != nil && v.Error == "ssh_ops_disconnected") || (recovery != nil && recovery.Error == "ssh_ops_disconnected") {
+		p.Phase = "interrupted"
+		p.StopStatus = "unknown"
+		p.StopReason = "connection_lost"
+	}
+	if ctx.Err() != nil || r.Error == "ssh_ops_interrupted" || (v != nil && v.Error == "ssh_ops_interrupted") || (recovery != nil && recovery.Error == "ssh_ops_interrupted") {
+		p.Phase = "interrupted"
+		p.StopStatus = "unknown"
+		for _, result := range []*Result{&r, v, recovery} {
+			if result != nil && result.StopStatus != "" {
+				p.StopStatus = result.StopStatus
+			}
+		}
+	}
+	p.Stage = "done"
+	p.FinishedAt = time.Now().Unix()
+	p.UpdatedAt = p.FinishedAt
+	_ = m.saveLocked(p)
+}
+
 func (m *Manager) CancelProposal(id string, owner int64) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	p := m.proposals[id]
-	if p == nil {
-		return ErrUnavailable
-	}
-	if _, e := m.owned(p.SessionID, owner, ""); e != nil {
+	p, e := m.taskOwned(id, owner, "")
+	if e != nil {
 		return e
+	}
+	if p.Phase == "cancelled" {
+		return nil
 	}
 	if p.Phase != "pending" {
 		return ErrUnavailable
 	}
 	p.Phase = "cancelled"
-	return nil
+	p.Stage = "done"
+	p.FinishedAt = time.Now().Unix()
+	p.UpdatedAt = p.FinishedAt
+	return m.saveLocked(p)
 }
 
 type boundedOutput struct {
@@ -494,6 +580,9 @@ func Redact(s string, secrets []string) string {
 	return strings.ToValidUTF8(s, "")
 }
 func runSSH(ctx context.Context, client *ssh.Client, command string, secrets []string) Result {
+	if hooks := hooksFrom(ctx); hooks != nil {
+		return runManagedSSH(ctx, client, command, secrets, hooks)
+	}
 	r := Result{ExitCode: -1, StartedAt: time.Now().Unix()}
 	finish := func() Result { r.FinishedAt = time.Now().Unix(); return r }
 	if ctx.Err() != nil {

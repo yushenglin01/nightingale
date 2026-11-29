@@ -11,12 +11,20 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 )
 
 func (rt *Router) configSSHOpsRoutes(r *gin.Engine) {
 	sshops.HostDirectory = os.Getenv("N9E_SSH_HOSTS_DIR")
 	if sshops.HostDirectory == "" {
 		sshops.HostDirectory = filepath.Join(runner.Cwd, "data", "ssh-hosts")
+	}
+	taskDirectory := os.Getenv("N9E_SSH_TASKS_DIR")
+	if taskDirectory == "" {
+		taskDirectory = filepath.Join(runner.Cwd, "data", "ssh-tasks")
+	}
+	if err := sshops.Default.ConfigureHistory(taskDirectory); err != nil {
+		panic(err)
 	}
 	api := r.Group("/api/n9e/ssh-ops", rt.auth(), rt.admin(), func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
@@ -113,6 +121,15 @@ func (rt *Router) configSSHOpsRoutes(r *gin.Engine) {
 		}
 		ginx.BindJSON(c, &in)
 		v, e := sshops.Default.Connect(c.Request.Context(), c.Param("id"), owner(c), in.Fingerprint, in.Credentials)
+		ginx.NewRender(c).Data(v, e)
+	})
+	api.GET("/commands", func(c *gin.Context) {
+		offset, _ := strconv.Atoi(c.Query("offset"))
+		limit, _ := strconv.Atoi(c.Query("limit"))
+		ginx.NewRender(c).Data(sshops.Default.Tasks(owner(c), offset, limit), nil)
+	})
+	api.POST("/commands/:id/stop", func(c *gin.Context) {
+		v, e := sshops.Default.StopProposal(c.Param("id"), owner(c))
 		ginx.NewRender(c).Data(v, e)
 	})
 	api.GET("/commands/:id", func(c *gin.Context) {

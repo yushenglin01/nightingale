@@ -17,6 +17,85 @@ index d6d41b0..bc1645f 100644
 -    </script>
    </body>
  </html>
+diff --git a/src/App.tsx b/src/App.tsx
+index 6d1cd94..9ea18dd 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -35,7 +35,8 @@ import { getN9eConfig } from '@/pages/siteSettings/services';
+ import { getDarkMode, updateDarkMode } from '@/utils/darkMode';
+ import { getAntdLocale } from '@/utils/antdLocale';
+ import { AlertSeverityNames, normalizeAlertSeverityNames, setAlertSeverityNames } from '@/utils/alertSeverity';
+-import { AiChatProvider, AiChatContainer } from '@/components/AiChatNG';
++import { AiChatProvider } from '@/components/AiChatNG';
++import GlobalAssistant from '@/components/AiChatNG/GlobalAssistant';
+ import { OnboardingActionsProvider, OnboardingActionModals } from '@/components/OnboardingActions';
+ import HocRenderer from './components/HocRenderer';
+ import HeaderMenu from './components/SideMenu';
+@@ -373,7 +374,7 @@ function App() {
+   }
+ 
+   return (
+-    <AiChatProvider>
++    <AiChatProvider key={commonState.profile?.id || 'anonymous'} storageScope={`${basePrefix}:${commonState.profile?.id || 'anonymous'}`}>
+       <div className='App'>
+         <CommonStateContext.Provider value={commonState}>
+           <ConfigProvider locale={getAntdLocale(i18n.language)}>
+@@ -400,12 +401,12 @@ function App() {
+                   </>
+                 </Switch>
+               </React.Suspense>
++              <GlobalAssistant />
+             </Router>
+           </ConfigProvider>
+         </CommonStateContext.Provider>
+         {/* {import.meta.env.VITE_IS_ENT !== 'true' && import.meta.env.VITE_IS_PRO === 'true' && <CustomerServiceFloatButton />} */}
+       </div>
+-      <AiChatContainer />
+     </AiChatProvider>
+   );
+ }
+diff --git a/src/components/AiChatNG/AiChatContainer.tsx b/src/components/AiChatNG/AiChatContainer.tsx
+index 4f88421..3e8b680 100644
+--- a/src/components/AiChatNG/AiChatContainer.tsx
++++ b/src/components/AiChatNG/AiChatContainer.tsx
+@@ -17,6 +17,8 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+   const { drawerWidth = 900, floatingStorageKey = 'ai-chat-floating-panel' } = props;
+   const {
+     visible,
++    storageScope,
++    setChatBusy,
+     mode,
+     closeAiChat,
+     queryPageFrom,
+@@ -76,7 +78,7 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+ 
+   const getDrawerMaxWidth = useCallback(() => {
+     if (typeof window === 'undefined') return Math.max(DRAWER_MIN_WIDTH, drawerWidth);
+-    return Math.max(DRAWER_MIN_WIDTH, window.innerWidth - 80);
++    return Math.max(280, window.innerWidth - (window.innerWidth < 600 ? 0 : 80));
+   }, [drawerWidth]);
+ 
+   const initialDrawerWidth = useMemo(() => {
+@@ -190,9 +192,8 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+     <div className='ai-chat-container h-full min-h-0'>
+       {ensuredPageFrom && (
+         <AiChat
+-          key={`${ensuredPageFrom.url}-${JSON.stringify(ensuredPageFrom.param ?? {})}-${JSON.stringify(queryAction ?? {})}${
+-            initialMessage ? `-${initialMessageOpenKey}` : ''
+-          }-${buttonChatKey}`}
++          key={`${initialMessageOpenKey}-${buttonChatKey}`}
++          draftStoragePrefix={`n9e:assistant:draft:${storageScope}`}
+           showClose
+           onClose={closeAiChat}
+           chatId={effectiveChatId}
+@@ -202,6 +203,7 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+           initialMessage={initialMessage}
+           buttonLaunch={buttonLaunch}
+           onChatChange={handleChatChange}
++          onBusyChange={setChatBusy}
+         />
+       )}
+     </div>
 diff --git a/src/components/AiChatNG/ChatPanel.test.tsx b/src/components/AiChatNG/ChatPanel.test.tsx
 index bdeda90..0729b36 100644
 --- a/src/components/AiChatNG/ChatPanel.test.tsx
@@ -65,18 +144,27 @@ index bdeda90..0729b36 100644
 +  );
 +});
 diff --git a/src/components/AiChatNG/ChatPanel.tsx b/src/components/AiChatNG/ChatPanel.tsx
-index 0d061ca..295e755 100644
+index 0d061ca..4ea3baa 100644
 --- a/src/components/AiChatNG/ChatPanel.tsx
 +++ b/src/components/AiChatNG/ChatPanel.tsx
-@@ -31,6 +31,7 @@ import { normalizeError } from '@/utils/appError';
+@@ -31,6 +31,8 @@ import { normalizeError } from '@/utils/appError';
  import { reportPageError } from '@/utils/pageError';
  
  import './query-dock.less';
++import { usePersistentDraft } from './usePersistentDraft';
 +import ModelSelector, { ModelSelection } from './ModelSelector';
  
  const POLLING_INTERVAL = 3000;
  const STREAM_RENDER_INTERVAL = 50;
-@@ -80,6 +81,12 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -44,6 +46,7 @@ function ChatPanelContent(props: IAiChatProps) {
+   const { t } = useTranslation(NAME_SPACE);
+   const {
+     placeholder,
++    draftStoragePrefix,
+     suggestion,
+     chatId,
+     queryPageFrom,
+@@ -80,6 +83,12 @@ function ChatPanelContent(props: IAiChatProps) {
      return typeof source === 'function' ? source() : source;
    };
    const [activeChat, setActiveChat] = useState<IAiChatHistoryItem>();
@@ -89,7 +177,16 @@ index 0d061ca..295e755 100644
    const [messages, setMessages] = useState<IAiChatMessage[]>([]);
    const messagesRef = useRef(messages);
    messagesRef.current = messages;
-@@ -367,6 +374,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -98,7 +107,7 @@ function ChatPanelContent(props: IAiChatProps) {
+   const turnGenerationRef = useRef(0);
+   const pendingTurnRef = useRef<{ scope?: IAiChatTurnScope; locator?: IAiChatMessageLocator; content: string }>();
+   const finishingTurnsRef = useRef(new Set<string>());
+-  const [inputValue, setInputValue] = useState('');
++  const [inputValue, setInputValue, promoteDraft] = usePersistentDraft(draftStoragePrefix ? `${draftStoragePrefix}:${chatId || 'new'}` : undefined);
+   const [messagesLoading, setMessagesLoading] = useState(false);
+   const [submitting, setSubmitting] = useState(false);
+   const [draftHint, setDraftHint] = useState(false);
+@@ -367,6 +376,7 @@ function ChatPanelContent(props: IAiChatProps) {
          if (!isLatestRequest()) return;
  
          setMessages(nextMessages);
@@ -97,7 +194,7 @@ index 0d061ca..295e755 100644
          const previous = activeChatRef.current;
          const nextChat =
            previous?.chat_id === targetChatId
-@@ -438,6 +446,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -438,6 +448,7 @@ function ChatPanelContent(props: IAiChatProps) {
      if (!chatId && (ownChatIdRef.current || pendingTurnRef.current)) {
        return;
      }
@@ -105,7 +202,7 @@ index 0d061ca..295e755 100644
      turnGenerationRef.current += 1;
      pendingTurnRef.current?.scope?.cancel();
      pendingTurnRef.current = undefined;
-@@ -534,6 +543,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -534,6 +545,7 @@ function ChatPanelContent(props: IAiChatProps) {
          pendingTurnRef.current = undefined;
          pending.scope?.[how]?.();
        };
@@ -113,7 +210,15 @@ index 0d061ca..295e755 100644
        const pageFrom = currentPageFrom();
        setSubmitting(true);
        setPendingContent(content);
-@@ -564,6 +574,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -556,6 +568,7 @@ function ChatPanelContent(props: IAiChatProps) {
+         // Lift the id before message/new so the chatId effect sees a stable
+         // owned conversation instead of re-entering the !chatId reset path.
+         if (!chatId) {
++          if (draftStoragePrefix) promoteDraft(`${draftStoragePrefix}:${chat.chat_id}`);
+           onChatChange?.(chat);
+         }
+ 
+@@ -564,6 +577,7 @@ function ChatPanelContent(props: IAiChatProps) {
              ? [{ id: initialSkill, name: initialSkill, type: 'skill' as const, skill: { name: initialSkill } }]
              : undefined;
          const query = {
@@ -121,7 +226,17 @@ index 0d061ca..295e755 100644
            content: references ? `<@${references[0].id}> ${content}` : content,
            references,
            action: action || queryAction,
-@@ -894,6 +905,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -636,6 +650,9 @@ function ChatPanelContent(props: IAiChatProps) {
+       activeChat,
+       chatId,
+       createNewChat,
++      draftStoragePrefix,
++      promoteDraft,
++      setInputValue,
+       handleError,
+       inputValue,
+       initialSkill,
+@@ -894,6 +911,7 @@ function ChatPanelContent(props: IAiChatProps) {
              inputContainerClassName,
            )}
          >
@@ -129,7 +244,7 @@ index 0d061ca..295e755 100644
            {slim && inputPrefix}
            <div className={slim ? 'ai-query-dock-composer' : 'contents'}>
              <Input.TextArea
-@@ -972,7 +984,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -972,7 +990,7 @@ function ChatPanelContent(props: IAiChatProps) {
                </>
              ) : (
                <div className='mt-3 flex items-center justify-between gap-2 px-2 pb-2'>
@@ -173,6 +288,346 @@ index 271b3d2..5ea1034 100644
    if (approvalField) {
      return <FormApprovalView field={approvalField} onConfirm={props.onConfirm} />;
    }
+diff --git a/src/components/AiChatNG/ToolsBar.tsx b/src/components/AiChatNG/ToolsBar.tsx
+index 986c288..6834993 100644
+--- a/src/components/AiChatNG/ToolsBar.tsx
++++ b/src/components/AiChatNG/ToolsBar.tsx
+@@ -1,12 +1,12 @@
+ import React from 'react';
+ import { Button, Space, Tooltip } from 'antd';
+ import { useTranslation } from 'react-i18next';
+-import { Plus, History, Share2, PictureInPicture2, PanelRight, X } from 'lucide-react';
++import { Plus, History, Share2, PictureInPicture2, PanelRight, X, ListChecks } from 'lucide-react';
+ 
+ import { NAME_SPACE } from './constants';
+ import { AiChatMode } from './types';
+ 
+-export type AiChatView = 'chat' | 'history';
++export type AiChatView = 'chat' | 'history' | 'tasks';
+ 
+ interface IToolsBarProps {
+   selectedChatId?: string;
+@@ -17,38 +17,47 @@ interface IToolsBarProps {
+   onNewChat: () => void;
+   onViewHistory: () => void;
+   onShare?: () => void;
++  onViewTasks?: () => void;
+   onToggleMode: () => void;
+   onClose?: () => void;
+ }
+ 
+ export default function ToolsBar(props: IToolsBarProps) {
+-  const { t } = useTranslation(NAME_SPACE);
+-  const { selectedChatId, activeView, mode, showClose, onCurrentChat, onNewChat, onViewHistory, onShare, onToggleMode, onClose } = props;
++  const { t, i18n } = useTranslation(NAME_SPACE);
++  const taskLabel = i18n.language.startsWith('zh') ? '任务记录' : 'Tasks';
++  const { selectedChatId, activeView, mode, showClose, onCurrentChat, onNewChat, onViewHistory, onViewTasks, onShare, onToggleMode, onClose } = props;
+   const modeIcon = mode === 'drawer' ? <PictureInPicture2 size={16} /> : <PanelRight size={16} />;
+   const modeTooltip = mode === 'drawer' ? t('toolbar.switch_to_floating') : t('toolbar.switch_to_drawer');
+ 
+   return (
+-    <Space size={4}>
+-      {selectedChatId && activeView !== 'chat' && (
++    <Space size={4} wrap>
++      {activeView !== 'chat' && (
+         <Button size='small' type='primary' onClick={onCurrentChat}>
+           {t('toolbar.current_chat')}
+         </Button>
+       )}
+       <Tooltip title={t('toolbar.new_chat')}>
+-        <Button size='small' type='text' icon={<Plus size={16} />} onClick={onNewChat} />
++        <Button size='small' type='text' aria-label={t('toolbar.new_chat')} icon={<Plus size={16} />} onClick={onNewChat} />
+       </Tooltip>
+       <Tooltip title={t('toolbar.history')}>
+-        <Button size='small' type='text' icon={<History size={16} />} onClick={onViewHistory} />
++        <Button size='small' type='text' aria-label={t('toolbar.history')} icon={<History size={16} />} onClick={onViewHistory} />
+       </Tooltip>
++      {onViewTasks && (
++        <Button size='small' type={activeView === 'tasks' ? 'primary' : 'text'} icon={<ListChecks size={16} />} onClick={onViewTasks}>
++          {taskLabel}
++        </Button>
++      )}
+       {selectedChatId && onShare && (
+         <Tooltip title={t('toolbar.share')}>
+           <Button size='small' type='text' icon={<Share2 size={16} />} onClick={onShare} />
+         </Tooltip>
+       )}
+       <Tooltip title={modeTooltip}>
+-        <Button size='small' type='text' icon={modeIcon} onClick={onToggleMode} />
++        <Button size='small' type='text' aria-label={modeTooltip} icon={modeIcon} onClick={onToggleMode} />
+       </Tooltip>
+-      {showClose && <Button size='small' type='text' icon={<X size={16} />} onClick={onClose} />}
++      {showClose && (
++        <Button size='small' type='text' aria-label={i18n.language.startsWith('zh') ? '收起 AI 助手' : 'Minimize AI assistant'} icon={<X size={16} />} onClick={onClose} />
++      )}
+     </Space>
+   );
+ }
+diff --git a/src/components/AiChatNG/components/FloatingPanel/index.tsx b/src/components/AiChatNG/components/FloatingPanel/index.tsx
+index 3505b3a..cd46f45 100644
+--- a/src/components/AiChatNG/components/FloatingPanel/index.tsx
++++ b/src/components/AiChatNG/components/FloatingPanel/index.tsx
+@@ -1,4 +1,4 @@
+-import React, { useRef, useState, useCallback, useLayoutEffect } from 'react';
++import React, { useRef, useState, useCallback, useLayoutEffect, useEffect } from 'react';
+ import ReactDOM from 'react-dom';
+ 
+ import { useDraggable } from './useDraggable';
+@@ -31,7 +31,8 @@ function loadState(key: string): PanelState | null {
+   try {
+     const raw = localStorage.getItem(key);
+     if (!raw) return null;
+-    return JSON.parse(raw) as PanelState;
++    const state = JSON.parse(raw);
++    return state && ['x', 'y', 'w', 'h'].every((key) => Number.isFinite(state[key])) ? state : null;
+   } catch {
+     return null;
+   }
+@@ -69,9 +70,27 @@ export default function FloatingPanel(props: FloatingPanelProps) {
+     };
+   }, [defaultWidth]);
+ 
+-  const applyStyle = useCallback((pos: { x: number; y: number }, size: { w: number; h: number }) => {
+-    setStyle({ left: pos.x, top: pos.y, width: size.w, height: size.h });
+-  }, []);
++  const applyStyle = useCallback(
++    (pos: { x: number; y: number }, size: { w: number; h: number }) => {
++      const margin = window.innerWidth < 600 ? 8 : MARGIN;
++      const w = Math.min(Math.max(minWidth, size.w), window.innerWidth - margin * 2);
++      const h = Math.min(Math.max(minHeight, size.h), window.innerHeight - margin * 2);
++      const x = Math.max(margin, Math.min(window.innerWidth - w - margin, pos.x));
++      const y = Math.max(margin, Math.min(window.innerHeight - h - margin, pos.y));
++      posRef.current = { x, y };
++      sizeRef.current = { w, h };
++      setStyle({ left: x, top: y, width: w, height: h });
++    },
++    [minWidth, minHeight],
++  );
++
++  useEffect(() => {
++    const resize = () => {
++      if (posRef.current) applyStyle(posRef.current, sizeRef.current);
++    };
++    window.addEventListener('resize', resize);
++    return () => window.removeEventListener('resize', resize);
++  }, [applyStyle]);
+ 
+   const persistState = useCallback(
+     (pos: { x: number; y: number }, size: { w: number; h: number }) => {
+diff --git a/src/components/AiChatNG/context.button.test.tsx b/src/components/AiChatNG/context.button.test.tsx
+index 08e5b60..30687bd 100644
+--- a/src/components/AiChatNG/context.button.test.tsx
++++ b/src/components/AiChatNG/context.button.test.tsx
+@@ -26,3 +26,23 @@ test('button launches reset or retain the session according to reuse', () => {
+   expect(result.current.buttonChatKey).toBe(1);
+   expect(result.current.buttonLaunch?.id).not.toBe(firstId);
+ });
++
++test('minimizing and resuming retains session and selected view; reload restores by account', () => {
++  const scoped = ({ children }: { children: React.ReactNode }) => <AiChatProvider storageScope='user-1'>{children}</AiChatProvider>;
++  const first = renderHook(() => useAiChatContext(), { wrapper: scoped });
++  act(() => first.result.current.openAiChat({ chatId: 'chat-1' }));
++  act(() => {
++    first.result.current.setCachedSessionId('chat-1');
++    first.result.current.setPanelView('tasks');
++  });
++  act(() => first.result.current.closeAiChat());
++  act(() => first.result.current.resumeAiChat());
++  expect(first.result.current.pendingChatId).toBe('chat-1');
++  expect(first.result.current.panelView).toBe('tasks');
++  expect(first.result.current.mode).toBe('floating');
++  first.unmount();
++  const restored = renderHook(() => useAiChatContext(), { wrapper: scoped });
++  expect(restored.result.current.pendingChatId).toBe('chat-1');
++  const other = renderHook(() => useAiChatContext(), { wrapper: ({ children }) => <AiChatProvider storageScope='user-2'>{children}</AiChatProvider> });
++  expect(other.result.current.pendingChatId).toBeUndefined();
++});
+diff --git a/src/components/AiChatNG/context.tsx b/src/components/AiChatNG/context.tsx
+index 75be506..fbf37ef 100644
+--- a/src/components/AiChatNG/context.tsx
++++ b/src/components/AiChatNG/context.tsx
+@@ -22,6 +22,12 @@ function getInitialMode(): AiChatMode {
+ 
+ interface IAiChatContextValue {
+   visible: boolean;
++  storageScope: string;
++  chatBusy: boolean;
++  setChatBusy: React.Dispatch<React.SetStateAction<boolean>>;
++  panelView: 'chat' | 'history' | 'tasks';
++  setPanelView: React.Dispatch<React.SetStateAction<'chat' | 'history' | 'tasks'>>;
++  resumeAiChat: () => void;
+   mode: AiChatMode;
+   promptList?: string[];
+   queryPageFrom?: IAiChatPageInfo;
+@@ -58,6 +64,7 @@ interface IAiChatContextValue {
+ }
+ 
+ interface IAiChatProviderProps {
++  storageScope?: string;
+   children: React.ReactNode;
+ }
+ 
+@@ -65,6 +72,12 @@ const noop = () => undefined;
+ 
+ export const AiChatContext = React.createContext<IAiChatContextValue>({
+   visible: false,
++  storageScope: 'default',
++  chatBusy: false,
++  setChatBusy: noop,
++  panelView: 'chat',
++  setPanelView: noop,
++  resumeAiChat: noop,
+   mode: 'drawer',
+   promptList: undefined,
+   initialMessage: undefined,
+@@ -92,8 +105,11 @@ export const AiChatContext = React.createContext<IAiChatContextValue>({
+ });
+ 
+ export function AiChatProvider(props: IAiChatProviderProps) {
+-  const { children } = props;
++  const { children, storageScope = 'default' } = props;
++  const sessionStorageKey = `${AI_CHAT_CACHED_SESSION_KEY}:${storageScope}`;
++  const [panelView, setPanelView] = React.useState<'chat' | 'history' | 'tasks'>('chat');
+   const [visible, setVisible] = React.useState(false);
++  const [chatBusy, setChatBusy] = React.useState(false);
+   const [mode, setMode] = React.useState<AiChatMode>(getInitialMode);
+   const [promptList, setPromptList] = React.useState<string[] | undefined>(undefined);
+   const [shareReadonly, setShareReadonly] = React.useState(false);
+@@ -107,9 +123,9 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+   const [queryAction, setQueryAction] = React.useState<IAiChatAction | undefined>(undefined);
+   const [cachedSessionId, setCachedSessionId] = React.useState<string | undefined>(() => {
+     if (typeof window === 'undefined') return undefined;
+-    return window.localStorage.getItem(AI_CHAT_CACHED_SESSION_KEY) || undefined;
++    return window.localStorage.getItem(sessionStorageKey) || undefined;
+   });
+-  const [pendingChatId, setPendingChatId] = React.useState<string | undefined>(undefined);
++  const [pendingChatId, setPendingChatId] = React.useState<string | undefined>(cachedSessionId);
+ 
+   React.useEffect(() => {
+     if (typeof window === 'undefined') {
+@@ -122,11 +138,11 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+   React.useEffect(() => {
+     if (typeof window === 'undefined') return;
+     if (cachedSessionId) {
+-      window.localStorage.setItem(AI_CHAT_CACHED_SESSION_KEY, cachedSessionId);
++      window.localStorage.setItem(sessionStorageKey, cachedSessionId);
+     } else {
+-      window.localStorage.removeItem(AI_CHAT_CACHED_SESSION_KEY);
++      window.localStorage.removeItem(sessionStorageKey);
+     }
+-  }, [cachedSessionId]);
++  }, [cachedSessionId, sessionStorageKey]);
+ 
+   const openAiChat = React.useCallback(
+     (options?: {
+@@ -169,11 +185,18 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+       } else {
+         setPendingChatId(undefined);
+       }
++      setPanelView('chat');
+       setVisible(true);
+     },
+     [setMode, setQueryPageFrom, setQueryAction, setPromptList, setInitialMessage, setVisible],
+   );
+ 
++  const resumeAiChat = React.useCallback(() => {
++    setMode('floating');
++    setQueryPageFrom((previous) => previous ?? buildPageFrom());
++    setVisible(true);
++  }, []);
++
+   const closeAiChat = React.useCallback(() => {
+     setVisible(false);
+     setShareReadonly(false);
+@@ -184,6 +207,12 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+   const value = React.useMemo(
+     () => ({
+       visible,
++      storageScope,
++      chatBusy,
++      setChatBusy,
++      panelView,
++      setPanelView,
++      resumeAiChat,
+       mode,
+       promptList,
+       shareReadonly,
+@@ -211,6 +240,12 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+     }),
+     [
+       visible,
++      storageScope,
++      chatBusy,
++      setChatBusy,
++      panelView,
++      setPanelView,
++      resumeAiChat,
+       mode,
+       promptList,
+       initialMessage,
+diff --git a/src/components/AiChatNG/index.tsx b/src/components/AiChatNG/index.tsx
+index ae85f60..161d58d 100644
+--- a/src/components/AiChatNG/index.tsx
++++ b/src/components/AiChatNG/index.tsx
+@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
+ 
+ import ChatPanel from './ChatPanel';
+ import ChatHistory from './ChatHistory';
++import TaskHistory from './TaskHistory';
++import { CommonStateContext } from '@/App';
+ import { IAiChatHistoryItem, IAiChatProps } from './types';
+-import ToolsBar, { AiChatView } from './ToolsBar';
++import ToolsBar from './ToolsBar';
+ import { cn } from './utils';
+ import { useAiChatContext } from './context';
+ import { NAME_SPACE } from './constants';
+@@ -23,7 +25,9 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+   const { t } = useTranslation(NAME_SPACE);
+   const { className, onChatChange, onError, showClose, onClose } = props;
+   const { mode, setMode, setShareReadonly, setShareChatId, setCachedSessionId } = useAiChatContext();
+-  const [activeView, setActiveView] = useState<AiChatView>('chat');
++  const { panelView: activeView, setPanelView: setActiveView } = useAiChatContext();
++  const { profile } = React.useContext(CommonStateContext);
++  const canViewTasks = !!profile?.roles?.includes('Admin');
+   const [selectedChatId, setSelectedChatId] = useState<string | undefined>(props.chatId);
+ 
+   useEffect(() => {
+@@ -63,6 +67,7 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+   }, [selectedChatId, t]);
+ 
+   const showHistory = activeView === 'history';
++  const showTasks = activeView === 'tasks' && canViewTasks;
+ 
+   return (
+     <div className={cn('flex h-full min-h-0 flex-col', className ? className : '')}>
+@@ -86,6 +91,7 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+           onViewHistory={() => {
+             setActiveView('history');
+           }}
++          onViewTasks={canViewTasks ? () => setActiveView('tasks') : undefined}
+           onShare={handleShare}
+           onToggleMode={() => {
+             setMode((previousMode) => (previousMode === 'drawer' ? 'floating' : 'drawer'));
+@@ -95,15 +101,18 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+       </div>
+ 
+       <div className='h-full min-h-0'>
+-        <div className={showHistory ? 'hidden h-full min-h-0' : 'flex w-full h-full min-h-0'}>
++        <div className={showHistory || showTasks ? 'hidden h-full min-h-0' : 'flex w-full h-full min-h-0'}>
+           <ChatPanel {...props} chatId={selectedChatId} onChatChange={handleChatChange} />
+         </div>
+ 
++        {showTasks && <TaskHistory />}
+         {showHistory ? (
+           <ChatHistory
+             selectedChatId={selectedChatId}
+             onSelect={(chat) => {
+               setSelectedChatId(chat.chat_id);
++              setCachedSessionId(chat.chat_id);
++              onChatChange?.(chat);
+               setActiveView('chat');
+               setShareReadonly(false);
+               setShareChatId(undefined);
 diff --git a/src/components/AiChatNG/locale/es_ES.ts b/src/components/AiChatNG/locale/es_ES.ts
 index f6d5d45..8d05485 100644
 --- a/src/components/AiChatNG/locale/es_ES.ts
@@ -2204,7 +2659,7 @@ index a39aa61..80a4eb4 100644
  
  export default pt_BR;
 diff --git a/src/components/AiChatNG/types.ts b/src/components/AiChatNG/types.ts
-index 7f7f25f..d28d251 100644
+index 7f7f25f..dad8a8b 100644
 --- a/src/components/AiChatNG/types.ts
 +++ b/src/components/AiChatNG/types.ts
 @@ -43,6 +43,7 @@ export interface IAiChatSkillReference {
@@ -2215,6 +2670,14 @@ index 7f7f25f..d28d251 100644
    content: string;
    references?: IAiChatSkillReference[];
    action?: IAiChatAction;
+@@ -207,6 +208,7 @@ export interface IAiQueryProgress {
+ export type AiChatPageActionOutcomes = Record<string, ActionResponse>;
+ 
+ export interface IAiChatProps {
++  draftStoragePrefix?: string;
+   className?: string;
+   inputContainerClassName?: string;
+   placeholder?: string;
 diff --git a/src/components/SideMenu/index.tsx b/src/components/SideMenu/index.tsx
 index 635bdb4..d02fe5a 100644
 --- a/src/components/SideMenu/index.tsx
@@ -8585,16 +9048,21 @@ index 3d5ce86..47a0e16 100644
      const target = e.target as Element | null;
 diff --git a/scripts/check-ai-config-types.cjs b/scripts/check-ai-config-types.cjs
 new file mode 100644
-index 0000000..5d08624
+index 0000000..58ff761
 --- /dev/null
 +++ b/scripts/check-ai-config-types.cjs
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,46 @@
 +const ts = require('../node_modules/typescript');
 +const path = require('path');
 +const configFile = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
 +const config = ts.parseJsonConfigFileContent(configFile.config, ts.sys, process.cwd());
++const assistantFile = (f) =>
++  /\/AiChatNG\/(GlobalAssistant|TaskHistory|TaskLog|taskServices|usePersistentDraft|context|ToolsBar|AiChatContainer|index)(\.test)?\.tsx?$/.test(f) ||
++  f.includes('/AiChatNG/components/FloatingPanel/') ||
++  f.endsWith('/src/App.tsx');
 +const roots = config.fileNames.filter(
 +  (f) =>
++    assistantFile(f) ||
 +    f.endsWith('/AiChatNG/ModelSelector.tsx') ||
 +    f.endsWith('/AiChatNG/ChatPanel.tsx') ||
 +    f.includes('/sshHosts/') ||
@@ -8612,7 +9080,8 @@ index 0000000..5d08624
 +  .filter(
 +    (d) =>
 +      d.file &&
-+      (d.file.fileName.endsWith('/AiChatNG/ReasoningControl.tsx') ||
++      (assistantFile(d.file.fileName) ||
++        d.file.fileName.endsWith('/AiChatNG/ReasoningControl.tsx') ||
 +        d.file.fileName.endsWith('/AiChatNG/ModelSelector.tsx') ||
 +        d.file.fileName.endsWith('/AiChatNG/ChatPanel.tsx') ||
 +        d.file.fileName.includes('/sshHosts/') ||
@@ -9014,10 +9483,10 @@ index 0000000..af79adf
 +}
 diff --git a/src/components/AiChatNG/ContentRenderer/SSHOpsContent.test.tsx b/src/components/AiChatNG/ContentRenderer/SSHOpsContent.test.tsx
 new file mode 100644
-index 0000000..617884e
+index 0000000..97189dc
 --- /dev/null
 +++ b/src/components/AiChatNG/ContentRenderer/SSHOpsContent.test.tsx
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,112 @@
 +/** @jest-environment jsdom */
 +import React from 'react';
 +import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -9074,7 +9543,7 @@ index 0000000..617884e
 +  expect((request as jest.Mock).mock.calls.every(([, args]) => args.method === RequestMethod.Get)).toBe(true);
 +  (request as jest.Mock).mockImplementation(async () => ({ dat: { ...state, phase: 'running' } }));
 +  fireEvent.click(screen.getByText('Execute these exact commands'));
-+  await screen.findByText('Executing and verifying. Do not resubmit.');
++  await screen.findByText('Stop script');
 +  const approve = (request as jest.Mock).mock.calls.find(([url]) => url.endsWith('/approve'));
 +  expect(approve[1].data).toEqual({});
 +});
@@ -9108,12 +9577,34 @@ index 0000000..617884e
 +  expect(complete.mock.calls[0][0]).toContain('p-recovery');
 +  expect(complete.mock.calls[0][0]).toContain('continue verifying recovery');
 +});
++
++test('live output is visible before completion and stop never repeats approval', async () => {
++  state = { ...state, phase: 'running', stage: 'verifying', started_at: Math.floor(Date.now() / 1000) - 40, result: { output: 'line one', exit_code: -1, finished_at: 0 } };
++  render(<SSHOpsContent id='live' kind='ssh_command' onComplete={jest.fn()} />);
++  await screen.findByText('line one');
++  expect(screen.getByText('Verifying result')).toBeTruthy();
++  (request as jest.Mock).mockImplementation(async () => ({ dat: { ...state, phase: 'stopping' } }));
++  fireEvent.click(screen.getByText('Stop script'));
++  await screen.findByText('Stopping');
++  expect(screen.getByText('Stop script').closest('button')).toBeDisabled();
++  const mutations = (request as jest.Mock).mock.calls.filter(([, args]) => args.method === RequestMethod.Post);
++  expect(mutations.map(([url]) => url)).toEqual(['/api/n9e/ssh-ops/commands/live/stop']);
++});
++test('browsing completed history never starts an AI continuation', async () => {
++  state = { ...state, phase: 'interrupted', stop_status: 'unknown', stop_reason: 'user_requested', result: { output: 'last log', exit_code: -1, finished_at: 1 } };
++  const complete = jest.fn();
++  render(<SSHOpsContent id='history' kind='ssh_command' onComplete={complete} resumeConversation={false} />);
++  await screen.findByText('last log');
++  expect(screen.getByText('Execution interrupted. Check the remote state before taking further action.')).toBeTruthy();
++  expect(complete).not.toHaveBeenCalled();
++  expect(sessionStorage.getItem('n9e:ssh-ops:ssh_command:history')).toBeNull();
++});
 diff --git a/src/components/AiChatNG/ContentRenderer/SSHOpsContent.tsx b/src/components/AiChatNG/ContentRenderer/SSHOpsContent.tsx
 new file mode 100644
-index 0000000..64931a9
+index 0000000..9c4bc25
 --- /dev/null
 +++ b/src/components/AiChatNG/ContentRenderer/SSHOpsContent.tsx
-@@ -0,0 +1,352 @@
+@@ -0,0 +1,439 @@
 +import React from 'react';
 +import { Alert, Button, Form, Input, InputNumber, Radio, Space, Typography } from 'antd';
 +import { CodeOutlined, CloudServerOutlined } from '@ant-design/icons';
@@ -9122,8 +9613,10 @@ index 0000000..64931a9
 +import { RequestMethod } from '@/store/common';
 +import { AiChatContext } from '../context';
 +import ContentCard from './ContentCard';
++import { taskStatus } from '../taskServices';
++import TaskLog from '../TaskLog';
 +
-+type Result = { output: string; exit_code: number; truncated: boolean; error?: string };
++type Result = { started_at?: number; finished_at?: number; output: string; exit_code: number; truncated: boolean; error?: string };
 +type State = {
 +  id: string;
 +  host: string;
@@ -9131,6 +9624,12 @@ index 0000000..64931a9
 +  username?: string;
 +  fingerprint?: string;
 +  phase: string;
++  stage?: string;
++  started_at?: number;
++  finished_at?: number;
++  stop_status?: string;
++  stop_reason?: string;
++  record_error?: string;
 +  expires_at?: number;
 +  reason?: string;
 +  command?: string;
@@ -9143,7 +9642,17 @@ index 0000000..64931a9
 +const done = (p: string) => ['succeeded', 'failed', 'interrupted', 'cancelled'].includes(p);
 +const message = (e: unknown) => (e && typeof e === 'object' && 'message' in e && typeof e.message === 'string' ? e.message : typeof e === 'string' ? e : '');
 +
-+export default function SSHOpsContent({ id, kind, onComplete }: { id: string; kind: 'ssh_access' | 'ssh_command'; onComplete: (text: string) => void }) {
++export default function SSHOpsContent({
++  id,
++  kind,
++  onComplete,
++  resumeConversation = true,
++}: {
++  id: string;
++  kind: 'ssh_access' | 'ssh_command';
++  onComplete: (text: string) => void;
++  resumeConversation?: boolean;
++}) {
 +  const { i18n } = useTranslation();
 +  const tr = (cn: string, en: string) => (i18n.language.startsWith('zh') ? cn : en);
 +  const { shareReadonly } = React.useContext(AiChatContext);
@@ -9151,6 +9660,12 @@ index 0000000..64931a9
 +  const path = `/api/n9e/ssh-ops/${command ? 'commands' : 'sessions'}/${encodeURIComponent(id)}`;
 +  const [form] = Form.useForm();
 +  const [state, setState] = React.useState<State>();
++  const [now, setNow] = React.useState(Date.now());
++  React.useEffect(() => {
++    if (state?.phase !== 'running' && state?.phase !== 'stopping') return;
++    const timer = setInterval(() => setNow(Date.now()), 1000);
++    return () => clearInterval(timer);
++  }, [state?.phase]);
 +  const [error, setError] = React.useState('');
 +  const [unavailable, setUnavailable] = React.useState(false);
 +  const [busy, setBusy] = React.useState(false);
@@ -9184,11 +9699,16 @@ index 0000000..64931a9
 +    // callback contains identifiers only; the AI must read the actual result.
 +    const complete = command ? done(next.phase) : next.phase === 'connected';
 +    const key = `n9e:ssh-ops:${kind}:${id}`;
-+    if (complete && !notified.current && !sessionStorage.getItem(key)) {
++    if (resumeConversation && complete && !notified.current && !sessionStorage.getItem(key)) {
 +      notified.current = true;
 +      sessionStorage.setItem(key, '1');
 +      completion.current(
-+        command
++        command && next.stop_reason === 'user_requested'
++          ? tr(
++              `SSH 任务 ${id} 已收到用户停止请求并结束等待。请读取结果，准确说明远端停止是否确认，不要重新执行。`,
++              `SSH task ${id} finished after a stop request. Read the result and report whether remote termination was confirmed; do not rerun it.`,
++            )
++          : command
 +          ? tr(
 +              `SSH 命令任务 ${id} 已结束，请读取实际执行结果，继续核验恢复情况。`,
 +              `SSH command ${id} finished. Read the actual execution results and continue verifying recovery.`,
@@ -9246,11 +9766,13 @@ index 0000000..64931a9
 +    result && (
 +      <div>
 +        <Typography.Text strong>
-+          {label} · {tr('退出码', 'Exit code')} {result.exit_code}
++          {label} · {result.finished_at === 0 ? tr('实时输出', 'Live output') : `${tr('退出码', 'Exit code')} ${result.exit_code}`}
 +        </Typography.Text>
 +        {result.error && <Alert type='warning' message={result.error} />}
-+        <pre className='mt-2 p-3 rounded bg-fc-100 whitespace-pre-wrap break-all max-h-64 overflow-auto'>{result.output || tr('无输出', 'No output')}</pre>
-+        {result.truncated && <Typography.Text type='secondary'>{tr('输出超过上限，已截断。', 'Output exceeded the limit and was truncated.')}</Typography.Text>}
++        <TaskLog output={result.output} live={result.finished_at === 0} />
++        {result.truncated && (
++          <Typography.Text type='secondary'>{tr('仅显示最近 64 KiB 输出，较早内容已省略。', 'Showing the latest 64 KiB; earlier output was omitted.')}</Typography.Text>
++        )}
 +      </div>
 +    );
 +  return (
@@ -9438,12 +9960,64 @@ index 0000000..64931a9
 +                  </Button>
 +                </Space>
 +              )}
-+              {state.phase === 'running' && <Alert type='info' showIcon message={tr('正在执行及验证，请勿重复提交。', 'Executing and verifying. Do not resubmit.')} />}
++              {(state.phase === 'running' || state.phase === 'stopping') && (
++                <div className='assistant-task-progress'>
++                  <div>
++                    <strong>{taskStatus(state, i18n.language.startsWith('zh'))}</strong>
++                    <span>
++                      {
++                        (
++                          { executing: tr('执行脚本', 'Executing script'), verifying: tr('验证结果', 'Verifying result'), recovery: tr('恢复复查', 'Checking recovery') } as Record<
++                            string,
++                            string
++                          >
++                        )[state.stage || 'executing']
++                      }
++                    </span>
++                  </div>
++                  <div>
++                    <time>
++                      {Math.max(0, Math.floor((state.finished_at || now / 1000) - (state.started_at || now / 1000)))} {tr('秒', 's')}
++                    </time>
++                    <Button
++                      danger
++                      size='small'
++                      loading={busy}
++                      disabled={state.phase === 'stopping'}
++                      onClick={() =>
++                        run(async () => {
++                          const r = await request(`${path}/stop`, { silence: true, method: RequestMethod.Post, data: {} });
++                          if (active.current) accept(r.dat);
++                        })
++                      }
++                    >
++                      {tr('停止脚本', 'Stop script')}
++                    </Button>
++                  </div>
++                </div>
++              )}
++              {state.record_error && (
++                <Alert type='warning' showIcon message={tr('任务记录暂时无法保存，请保留本页结果。', 'Task history could not be saved. Keep a copy of the results.')} />
++              )}
++              {state.stop_reason === 'server_restarted' && (
++                <Alert
++                  type='warning'
++                  message={tr(
++                    '服务曾重启，记录已恢复。远端执行状态需要重新核对，不会自动重跑脚本。',
++                    'The server restarted and the record was restored. Check the remote state; scripts are never replayed automatically.',
++                  )}
++                />
++              )}
++
 +              {state.phase === 'succeeded' && (
 +                <Alert
 +                  type='success'
 +                  showIcon
-+                  message={tr('命令和验证均通过，AI 将继续核对业务恢复情况。', 'Command and verification passed. AI will check business recovery next.')}
++                  message={
++                    resumeConversation
++                      ? tr('命令和验证均通过，AI 将继续核对业务恢复情况。', 'Command and verification passed. AI will check business recovery next.')
++                      : tr('命令和验证均通过。业务恢复情况请查看关联对话。', 'Command and verification passed. See the conversation for business recovery checks.')
++                  }
 +                />
 +              )}
 +              {state.phase === 'failed' && (
@@ -9452,7 +10026,11 @@ index 0000000..64931a9
 +              {state.phase === 'interrupted' && (
 +                <Alert
 +                  type='warning'
-+                  message={tr('执行中断，远端可能已有变化。需重新检查后再操作。', 'Execution interrupted; remote changes may have occurred. Recheck before retrying.')}
++                  message={
++                    state.stop_status === 'confirmed' || state.stop_status === 'not_started'
++                      ? tr('任务已停止。停止前完成的操作不会自动撤销。', 'Task stopped. Earlier changes are not rolled back.')
++                      : tr('执行中断，远端状态待确认。请检查后再操作。', 'Execution interrupted. Check the remote state before taking further action.')
++                  }
 +                />
 +              )}
 +              {state.phase === 'cancelled' && <Alert type='info' message={tr('命令已取消，未执行。', 'Command cancelled without execution.')} />}
@@ -9464,6 +10042,159 @@ index 0000000..64931a9
 +        </Space>
 +      )}
 +    </ContentCard>
++  );
++}
+diff --git a/src/components/AiChatNG/GlobalAssistant.tsx b/src/components/AiChatNG/GlobalAssistant.tsx
+new file mode 100644
+index 0000000..e35e8f9
+--- /dev/null
++++ b/src/components/AiChatNG/GlobalAssistant.tsx
+@@ -0,0 +1,147 @@
++import React, { useContext, useEffect, useRef, useState } from 'react';
++import { Tooltip } from 'antd';
++import { MessageSquare } from 'lucide-react';
++import { useLocation } from 'react-router-dom';
++import { useTranslation } from 'react-i18next';
++import { CommonStateContext } from '@/App';
++import { IS_ENT } from '@/utils/constant';
++import { useAiChatContext } from './context';
++import AiChatContainer from './AiChatContainer';
++import { getTasks, TaskPage } from './taskServices';
++import './assistant.less';
++
++const size = 52;
++function clamp(point: { x: number; y: number }) {
++  return { x: Math.max(12, Math.min(window.innerWidth - size - 12, point.x)), y: Math.max(12, Math.min(window.innerHeight - size - 12, point.y)) };
++}
++function loadPosition(key: string) {
++  try {
++    const p = JSON.parse(localStorage.getItem(key) || 'null');
++    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return clamp(p);
++  } catch {}
++  return clamp({ x: window.innerWidth - 76, y: window.innerHeight - 92 });
++}
++export default function GlobalAssistant() {
++  const { profile } = useContext(CommonStateContext);
++  const { visible, resumeAiChat, storageScope, shareReadonly, chatBusy } = useAiChatContext();
++  const { pathname } = useLocation();
++  const { i18n } = useTranslation();
++  const zh = i18n.language.startsWith('zh');
++  const enabled = !!profile?.id && !IS_ENT && !/^\/(login|callback|share|out-of-service)(\/|$)/.test(pathname) && !pathname.startsWith('/dashboards/share/');
++  const admin = !!profile?.roles?.includes('Admin');
++  const positionKey = `n9e:assistant:position:${storageScope}`;
++  const [position, setPosition] = useState(() => loadPosition(positionKey));
++  const [tasks, setTasks] = useState<TaskPage>();
++  const [unread, setUnread] = useState(false);
++  const wasBusy = useRef(false);
++  const seen = useRef(Date.now() / 1000);
++  const drag = useRef<{ x: number; y: number; origin: { x: number; y: number }; moved: boolean }>();
++  const suppressClick = useRef(false);
++  useEffect(() => {
++    const resize = () => setPosition((p) => clamp(p));
++    window.addEventListener('resize', resize);
++    return () => window.removeEventListener('resize', resize);
++  }, []);
++  useEffect(() => {
++    try {
++      localStorage.setItem(positionKey, JSON.stringify(position));
++    } catch {}
++  }, [position, positionKey]);
++  useEffect(() => {
++    if (wasBusy.current && !chatBusy && !visible) setUnread(true);
++    wasBusy.current = chatBusy;
++  }, [chatBusy, visible]);
++  useEffect(() => {
++    if (visible) {
++      setUnread(false);
++      seen.current = Date.now() / 1000;
++    }
++  }, [visible]);
++  useEffect(() => {
++    if (!enabled || !admin) return;
++    let disposed = false;
++    let timer: ReturnType<typeof setTimeout>;
++    const load = async () => {
++      if (!document.hidden) {
++        try {
++          const result = await getTasks(0, 10);
++          if (!disposed) {
++            setTasks(result);
++            if (!visible && result.items.some((t) => t.finished_at > seen.current)) setUnread(true);
++          }
++        } catch {
++          /* Task history shows request failures; the chat remains usable. */
++        }
++      }
++      if (!disposed) timer = setTimeout(load, 5000);
++    };
++    load();
++    return () => {
++      disposed = true;
++      clearTimeout(timer);
++    };
++  }, [enabled, admin, visible]);
++  const count = (tasks?.active || 0) + (tasks?.pending || 0);
++  const label = chatBusy
++    ? zh
++      ? 'AI 正在回答'
++      : 'AI is responding'
++    : count
++    ? zh
++      ? `AI 助手 · ${count} 项任务待处理`
++      : `AI assistant · ${count} active tasks`
++    : unread
++    ? zh
++      ? 'AI 助手 · 有新的结果'
++      : 'AI assistant · New results'
++    : zh
++    ? '打开 AI 助手'
++    : 'Open AI assistant';
++  return (
++    <>
++      <AiChatContainer />
++      {enabled && !visible && !shareReadonly && (
++        <Tooltip title={label} placement='left'>
++          <button
++            type='button'
++            className='assistant-orb'
++            style={{ left: position.x, top: position.y }}
++            aria-label={label}
++            onPointerDown={(event) => {
++              if (event.button !== 0) return;
++              suppressClick.current = false;
++              drag.current = { x: event.clientX, y: event.clientY, origin: position, moved: false };
++              event.currentTarget.setPointerCapture?.(event.pointerId);
++            }}
++            onPointerMove={(event) => {
++              if (!drag.current) return;
++              const dx = event.clientX - drag.current.x;
++              const dy = event.clientY - drag.current.y;
++              if (Math.abs(dx) + Math.abs(dy) > 5) drag.current.moved = true;
++              if (drag.current.moved) setPosition(clamp({ x: drag.current.origin.x + dx, y: drag.current.origin.y + dy }));
++            }}
++            onPointerUp={() => {
++              suppressClick.current = !!drag.current?.moved;
++              drag.current = undefined;
++            }}
++            onPointerCancel={() => {
++              suppressClick.current = true;
++              drag.current = undefined;
++            }}
++            onClick={() => {
++              if (suppressClick.current) {
++                suppressClick.current = false;
++                return;
++              }
++              resumeAiChat();
++            }}
++          >
++            <MessageSquare size={23} strokeWidth={1.8} />
++            <span>AI</span>
++            {(count > 0 || unread || chatBusy) && <span className='assistant-orb-status'>{count > 0 ? Math.min(count, 99) : '•'}</span>}
++          </button>
++        </Tooltip>
++      )}
++    </>
 +  );
 +}
 diff --git a/src/components/AiChatNG/ModelSelector.test.tsx b/src/components/AiChatNG/ModelSelector.test.tsx
@@ -9742,6 +10473,514 @@ index 0000000..2526f82
 +      </Button>
 +    </Popover>
 +  );
++}
+diff --git a/src/components/AiChatNG/TaskHistory.test.tsx b/src/components/AiChatNG/TaskHistory.test.tsx
+new file mode 100644
+index 0000000..bbb2bc8
+--- /dev/null
++++ b/src/components/AiChatNG/TaskHistory.test.tsx
+@@ -0,0 +1,37 @@
++/** @jest-environment jsdom */
++import React from 'react';
++import { fireEvent, render, screen, waitFor } from '@testing-library/react';
++import TaskHistory from './TaskHistory';
++import request from '@/utils/request';
++import { RequestMethod } from '@/store/common';
++const openAiChat = jest.fn();
++jest.mock('@/utils/request', () => ({ __esModule: true, default: jest.fn() }));
++jest.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en_US' } }) }));
++jest.mock('./context', () => ({ useAiChatContext: () => ({ openAiChat }), AiChatContext: require('react').createContext({ shareReadonly: false }) }));
++beforeEach(() => {
++  jest.clearAllMocks();
++  sessionStorage.clear();
++  Object.defineProperty(window, 'matchMedia', { writable: true, value: () => ({ matches: false, addListener() {}, removeListener() {} }) });
++});
++test('history loads owner endpoint, opens evidence read-only and explicitly links to conversation', async () => {
++  const task = {
++    id: 'task-1',
++    chat_id: 'chat-1',
++    phase: 'succeeded',
++    host: 'fixture',
++    username: 'root',
++    reason: 'Inspect disk',
++    created_at: 1,
++    command: 'df -h',
++    verify_command: 'true',
++    result: { output: 'disk evidence', exit_code: 0, finished_at: 2 },
++  };
++  (request as jest.Mock).mockImplementation(async (url: string) => ({ dat: url.endsWith('/commands') ? { items: [task], total: 1, active: 0, pending: 0 } : task }));
++  render(<TaskHistory />);
++  fireEvent.click(await screen.findByText('Inspect disk'));
++  await screen.findByText('disk evidence');
++  expect((request as jest.Mock).mock.calls.every(([, args]) => args.method === RequestMethod.Get)).toBe(true);
++  expect(openAiChat).not.toHaveBeenCalled();
++  fireEvent.click(screen.getByText('Open conversation'));
++  await waitFor(() => expect(openAiChat).toHaveBeenCalledWith({ chatId: 'chat-1', queryPageFrom: { url: '/nightingale-ai' } }));
++});
+diff --git a/src/components/AiChatNG/TaskHistory.tsx b/src/components/AiChatNG/TaskHistory.tsx
+new file mode 100644
+index 0000000..483ff1c
+--- /dev/null
++++ b/src/components/AiChatNG/TaskHistory.tsx
+@@ -0,0 +1,94 @@
++import React, { useEffect, useState } from 'react';
++import { Alert, Button, Empty, Pagination, Spin, Tag } from 'antd';
++import { ArrowLeft, ArrowUpRight, RefreshCw, Terminal } from 'lucide-react';
++import { useTranslation } from 'react-i18next';
++import { getTasks, TaskPage, TaskSummary, taskStatus } from './taskServices';
++import SSHOpsContent from './ContentRenderer/SSHOpsContent';
++import { useAiChatContext } from './context';
++
++export default function TaskHistory() {
++  const { i18n } = useTranslation();
++  const zh = i18n.language.startsWith('zh');
++  const { openAiChat } = useAiChatContext();
++  const [page, setPage] = useState(1);
++  const [data, setData] = useState<TaskPage>();
++  const [selected, setSelected] = useState<TaskSummary>();
++  const [error, setError] = useState(false);
++  const [refresh, setRefresh] = useState(0);
++  useEffect(() => {
++    let cancelled = false;
++    let timer: ReturnType<typeof setTimeout>;
++    setData(undefined);
++    const load = async () => {
++      try {
++        const result = await getTasks((page - 1) * 20, 20);
++        if (!cancelled) {
++          setData(result);
++          setError(false);
++        }
++      } catch {
++        if (!cancelled) setError(true);
++      }
++      if (!cancelled) timer = setTimeout(load, 3000);
++    };
++    if (!selected) load();
++    return () => {
++      cancelled = true;
++      clearTimeout(timer);
++    };
++  }, [page, selected, refresh]);
++  return (
++    <section className='assistant-task-history'>
++      <div className='assistant-task-heading'>
++        {selected ? (
++          <Button size='small' icon={<ArrowLeft size={14} />} onClick={() => setSelected(undefined)}>
++            {zh ? '任务列表' : 'All tasks'}
++          </Button>
++        ) : (
++          <strong>{zh ? '任务记录' : 'Task history'}</strong>
++        )}
++        {selected ? (
++          <Button size='small' icon={<ArrowUpRight size={14} />} onClick={() => openAiChat({ chatId: selected.chat_id, queryPageFrom: { url: '/nightingale-ai' } })}>
++            {zh ? '打开关联对话' : 'Open conversation'}
++          </Button>
++        ) : (
++          <Button size='small' type='text' aria-label={zh ? '刷新任务' : 'Refresh tasks'} icon={<RefreshCw size={14} />} onClick={() => setRefresh((v) => v + 1)} />
++        )}
++      </div>
++      {selected ? (
++        <div className='assistant-task-detail'>
++          <SSHOpsContent id={selected.id} kind='ssh_command' resumeConversation={false} onComplete={() => {}} />
++        </div>
++      ) : (
++        <>
++          {data && (
++            <p className='assistant-task-summary'>
++              {zh ? `共 ${data.total} 项 · ${data.active} 项执行中 · ${data.pending} 项待确认` : `${data.total} tasks · ${data.active} active · ${data.pending} awaiting approval`}
++            </p>
++          )}
++          {error && <Alert type='error' showIcon message={zh ? '任务记录加载失败，正在重试。' : 'Unable to load tasks. Retrying.'} />}
++          {!data && !error && <Spin />}
++          {data?.items.length === 0 && (
++            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={zh ? '通过对话发起的 SSH 脚本任务会显示在这里。' : 'SSH tasks started in chat will appear here.'} />
++          )}
++          <div className='assistant-task-list'>
++            {data?.items.map((task) => (
++              <button key={task.id} className='assistant-task-row' onClick={() => setSelected(task)}>
++                <span className='assistant-task-row-title'>
++                  <Terminal size={16} />
++                  <strong>
++                    {task.username}@{task.host}
++                  </strong>
++                  <Tag color={task.phase === 'succeeded' ? 'green' : task.phase === 'failed' ? 'red' : task.phase === 'running' ? 'blue' : undefined}>{taskStatus(task, zh)}</Tag>
++                </span>
++                <span className='assistant-task-reason'>{task.reason}</span>
++                <time>{new Date(task.created_at * 1000).toLocaleString()}</time>
++              </button>
++            ))}
++          </div>
++          {!!data?.total && <Pagination size='small' current={page} pageSize={20} total={data.total} showSizeChanger={false} onChange={setPage} />}
++        </>
++      )}
++    </section>
++  );
++}
+diff --git a/src/components/AiChatNG/TaskLog.tsx b/src/components/AiChatNG/TaskLog.tsx
+new file mode 100644
+index 0000000..94f06a1
+--- /dev/null
++++ b/src/components/AiChatNG/TaskLog.tsx
+@@ -0,0 +1,41 @@
++import React, { useEffect, useRef, useState } from 'react';
++import { useTranslation } from 'react-i18next';
++
++export default function TaskLog({ output, live }: { output: string; live: boolean }) {
++  const { i18n } = useTranslation();
++  const zh = i18n.language.startsWith('zh');
++  const ref = useRef<HTMLPreElement>(null);
++  const following = useRef(true);
++  const [paused, setPaused] = useState(false);
++  useEffect(() => {
++    if (following.current && ref.current) ref.current.scrollTop = ref.current.scrollHeight;
++  }, [output]);
++  return (
++    <div className='assistant-task-log'>
++      {paused && (
++        <button
++          type='button'
++          onClick={() => {
++            following.current = true;
++            setPaused(false);
++            if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
++          }}
++        >
++          {zh ? '查看最新输出' : 'Jump to latest output'}
++        </button>
++      )}
++      <pre
++        ref={ref}
++        tabIndex={0}
++        aria-label={zh ? '任务日志' : 'Task output'}
++        onScroll={(event) => {
++          const el = event.currentTarget;
++          following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
++          setPaused(!following.current);
++        }}
++      >
++        {output || (live ? (zh ? '等待脚本输出…' : 'Waiting for output…') : zh ? '无输出' : 'No output')}
++      </pre>
++    </div>
++  );
++}
+diff --git a/src/components/AiChatNG/assistant.less b/src/components/AiChatNG/assistant.less
+new file mode 100644
+index 0000000..701c94f
+--- /dev/null
++++ b/src/components/AiChatNG/assistant.less
+@@ -0,0 +1,175 @@
++.assistant-orb {
++  position: fixed;
++  z-index: 990;
++  width: 52px;
++  height: 52px;
++  border-radius: 50%;
++  border: 1px solid var(--fc-primary-color);
++  background: var(--fc-fill-2);
++  color: var(--fc-primary-color);
++  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  cursor: pointer;
++  touch-action: none;
++  user-select: none;
++  > span:not(.assistant-orb-status) {
++    font-size: 9px;
++    line-height: 11px;
++    font-weight: 600;
++  }
++  &:hover {
++    background: var(--fc-fill-3);
++  }
++  &:focus-visible {
++    outline: 2px solid var(--fc-primary-color);
++    outline-offset: 3px;
++  }
++}
++.assistant-orb-status {
++  position: absolute;
++  right: -4px;
++  top: -4px;
++  min-width: 19px;
++  height: 19px;
++  padding: 0 4px;
++  border-radius: 10px;
++  background: var(--fc-primary-color);
++  color: white;
++  font-size: 11px;
++  line-height: 19px;
++}
++.ai-chat-header .ant-btn {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 5px;
++}
++.assistant-task-history {
++  height: 100%;
++  min-height: 0;
++  display: flex;
++  flex-direction: column;
++  gap: 12px;
++}
++.assistant-task-heading {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  .ant-btn {
++    display: inline-flex;
++    align-items: center;
++    gap: 5px;
++  }
++}
++.assistant-task-summary {
++  margin: 0;
++  font-size: 12px;
++  color: var(--fc-text-3);
++}
++.assistant-task-list,
++.assistant-task-detail {
++  flex: 1;
++  min-height: 0;
++  overflow: auto;
++}
++.assistant-task-row {
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++  width: 100%;
++  padding: 14px 0;
++  text-align: left;
++  border: 0;
++  border-bottom: 1px solid var(--fc-border-color);
++  background: transparent;
++  color: var(--fc-text-1);
++  cursor: pointer;
++  &:hover {
++    background: var(--fc-fill-3);
++  }
++  &:focus-visible {
++    outline: 2px solid var(--fc-primary-color);
++    outline-offset: -2px;
++  }
++  time {
++    color: var(--fc-text-3);
++    font-size: 11px;
++  }
++}
++.assistant-task-row-title {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  flex-wrap: wrap;
++  strong {
++    overflow-wrap: anywhere;
++  }
++  .ant-tag {
++    margin-left: auto;
++    margin-right: 0;
++  }
++}
++.assistant-task-reason {
++  display: -webkit-box;
++  -webkit-line-clamp: 2;
++  -webkit-box-orient: vertical;
++  overflow: hidden;
++  color: var(--fc-text-2);
++}
++.assistant-task-progress {
++  display: flex;
++  justify-content: space-between;
++  align-items: center;
++  gap: 12px;
++  padding: 12px;
++  background: var(--fc-fill-3);
++  border-radius: 6px;
++  > div {
++    display: flex;
++    flex-direction: column;
++    gap: 6px;
++  }
++  > div:last-child {
++    align-items: flex-end;
++  }
++  time,
++  span {
++    font-size: 12px;
++    color: var(--fc-text-3);
++  }
++}
++.assistant-task-log {
++  position: relative;
++  margin-top: 8px;
++  pre {
++    max-height: 260px;
++    margin: 0;
++    padding: 12px;
++    overflow: auto;
++    white-space: pre-wrap;
++    overflow-wrap: anywhere;
++    background: var(--fc-fill-3);
++    color: var(--fc-text-1);
++    border: 1px solid var(--fc-border-color);
++    border-radius: 6px;
++    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
++    font-size: 12px;
++    line-height: 1.6;
++  }
++  > button {
++    position: absolute;
++    right: 12px;
++    bottom: 8px;
++    border: 1px solid var(--fc-border-color);
++    border-radius: 4px;
++    background: var(--fc-fill-2);
++    color: var(--fc-primary-color);
++    padding: 3px 8px;
++    font-size: 11px;
++    cursor: pointer;
++  }
++}
+diff --git a/src/components/AiChatNG/taskServices.ts b/src/components/AiChatNG/taskServices.ts
+new file mode 100644
+index 0000000..11ed4d0
+--- /dev/null
++++ b/src/components/AiChatNG/taskServices.ts
+@@ -0,0 +1,35 @@
++import request from '@/utils/request';
++import { RequestMethod } from '@/store/common';
++
++export type TaskSummary = {
++  id: string;
++  chat_id: string;
++  host: string;
++  username: string;
++  reason: string;
++  phase: string;
++  stage: string;
++  created_at: number;
++  updated_at: number;
++  started_at: number;
++  finished_at: number;
++  stop_status?: string;
++  stop_reason?: string;
++};
++export type TaskPage = { items: TaskSummary[]; total: number; active: number; pending: number };
++export async function getTasks(offset = 0, limit = 30): Promise<TaskPage> {
++  const result = await request('/api/n9e/ssh-ops/commands', { method: RequestMethod.Get, params: { offset, limit }, silence: true });
++  return result.dat;
++}
++export function taskStatus(task: Pick<TaskSummary, 'phase' | 'stop_status'>, chinese: boolean) {
++  const labels: Record<string, [string, string]> = {
++    pending: ['待确认', 'Awaiting approval'],
++    running: ['执行中', 'Running'],
++    stopping: ['正在停止', 'Stopping'],
++    succeeded: ['执行完成', 'Completed'],
++    failed: ['执行失败', 'Failed'],
++    cancelled: ['已取消', 'Cancelled'],
++    interrupted: task.stop_status === 'confirmed' || task.stop_status === 'not_started' ? ['已停止', 'Stopped'] : ['已中断，状态待确认', 'Interrupted · check required'],
++  };
++  return (labels[task.phase] || [task.phase, task.phase])[chinese ? 0 : 1];
++}
+diff --git a/src/components/AiChatNG/usePersistentDraft.test.tsx b/src/components/AiChatNG/usePersistentDraft.test.tsx
+new file mode 100644
+index 0000000..58b547e
+--- /dev/null
++++ b/src/components/AiChatNG/usePersistentDraft.test.tsx
+@@ -0,0 +1,32 @@
++/** @jest-environment jsdom */
++import { act, renderHook } from '@testing-library/react';
++import { usePersistentDraft } from './usePersistentDraft';
++beforeEach(() => sessionStorage.clear());
++test('draft survives remount while conversations and accounts stay isolated', () => {
++  const first = renderHook(({ id }) => usePersistentDraft(id), { initialProps: { id: 'user-1:chat-1' } });
++  act(() => first.result.current[1]('unfinished question'));
++  first.rerender({ id: 'user-1:chat-2' });
++  expect(first.result.current[0]).toBe('');
++  act(() => first.result.current[1]('other question'));
++  first.rerender({ id: 'user-1:chat-1' });
++  expect(first.result.current[0]).toBe('unfinished question');
++  first.unmount();
++  const next = renderHook(() => usePersistentDraft('user-1:chat-1'));
++  expect(next.result.current[0]).toBe('unfinished question');
++  const other = renderHook(() => usePersistentDraft('user-2:chat-1'));
++  expect(other.result.current[0]).toBe('');
++  act(() => next.result.current[1](''));
++  expect(sessionStorage.getItem('user-1:chat-1')).toBeNull();
++});
++
++test('creating a conversation preserves a follow-up draft and failed-send restoration', () => {
++  const hook = renderHook(({ id }) => usePersistentDraft(id), { initialProps: { id: 'user:new' } });
++  const oldSetter = hook.result.current[1];
++  act(() => oldSetter('follow-up'));
++  act(() => hook.result.current[2]('user:created'));
++  hook.rerender({ id: 'user:created' });
++  expect(hook.result.current[0]).toBe('follow-up');
++  expect(sessionStorage.getItem('user:new')).toBeNull();
++  act(() => oldSetter((previous) => previous || 'restore first message'));
++  expect(hook.result.current[0]).toBe('follow-up');
++});
+diff --git a/src/components/AiChatNG/usePersistentDraft.ts b/src/components/AiChatNG/usePersistentDraft.ts
+new file mode 100644
+index 0000000..e97eda6
+--- /dev/null
++++ b/src/components/AiChatNG/usePersistentDraft.ts
+@@ -0,0 +1,52 @@
++import { useCallback, useRef, useState, Dispatch, SetStateAction } from 'react';
++
++function read(key?: string) {
++  try {
++    return key ? sessionStorage.getItem(key) || '' : '';
++  } catch {
++    return '';
++  }
++}
++function write(key: string | undefined, value: string) {
++  try {
++    if (key) {
++      if (value) sessionStorage.setItem(key, value);
++      else sessionStorage.removeItem(key);
++    }
++  } catch {}
++}
++// Drafts live only in this browser tab, isolated by account and conversation.
++export function usePersistentDraft(key?: string): [string, Dispatch<SetStateAction<string>>, (nextKey: string) => void] {
++  const [draft, setDraft] = useState(() => ({ key, value: read(key) }));
++  const currentKey = useRef(key);
++  currentKey.current = key;
++  const promoted = useRef<{ from?: string; to: string }>();
++  const value = draft.key === key ? draft.value : read(key);
++  const setValue = useCallback(
++    (next: SetStateAction<string>) => {
++      // A newly-created chat keeps text typed while its first request was pending.
++      // Other stale callbacks still write only their original conversation draft.
++      const target = promoted.current && promoted.current.from === key && currentKey.current === promoted.current.to ? promoted.current.to : key;
++      setDraft((previous) => {
++        const current = previous.key === target ? previous.value : read(target);
++        const nextValue = typeof next === 'function' ? next(current) : next;
++        write(target, nextValue);
++        return { key: target, value: nextValue };
++      });
++    },
++    [key],
++  );
++  const promote = useCallback(
++    (nextKey: string) => {
++      promoted.current = { from: key, to: nextKey };
++      setDraft((previous) => {
++        const nextValue = previous.key === key ? previous.value : read(key);
++        write(nextKey, nextValue);
++        write(key, '');
++        return { key: nextKey, value: nextValue };
++      });
++    },
++    [key],
++  );
++  return [value, setValue, promote];
 +}
 diff --git a/src/pages/aiConfig/llmConfigs/locale/runtime.ts b/src/pages/aiConfig/llmConfigs/locale/runtime.ts
 new file mode 100644

@@ -7,6 +7,21 @@ root = Path(__file__).resolve().parent.parent
 frontend = root / "frontend"
 scopes = ["src/utils/runtimeModels.ts", "src/components/AiChatNG/ReasoningControl.tsx", "src/components/AiChatNG/ReasoningControl.test.tsx", "src/components/AiChatNG/ModelSelector.tsx", "src/components/AiChatNG/ModelSelector.test.tsx", "src/components/AiChatNG/ChatPanel.tsx", "src/components/AiChatNG/ChatPanel.test.tsx", "src/components/AiChatNG/types.ts", "src/pages/targets/TargetMetaDrawer", "src/pages/sshHosts", "src/routers/index.tsx", "src/components/SideMenu/menu.tsx", "src/components/SideMenu/index.tsx", "src/components/SideMenu/locale", "src/pages/nightingaleAI/index.tsx", "src/components/AiChatNG/locale", "src/components/AiChatNG/ContentRenderer/SSHOpsContent.tsx", "src/components/AiChatNG/ContentRenderer/SSHOpsContent.test.tsx", "src/pages/aiConfig/llmConfigs", "scripts/check-ai-config-types.cjs", "src/components/AiChatNG/ContentRenderer/FormSelectContentBlock.tsx", "src/components/AiChatNG/ContentRenderer/SSHOnboardContent.tsx", "src/components/AiChatNG/ContentRenderer/SSHOnboardContent.test.tsx"]
 scopes += [
+    "src/App.tsx",
+    "src/components/AiChatNG/GlobalAssistant.tsx",
+    "src/components/AiChatNG/TaskHistory.tsx",
+    "src/components/AiChatNG/TaskHistory.test.tsx",
+    "src/components/AiChatNG/TaskLog.tsx",
+    "src/components/AiChatNG/taskServices.ts",
+    "src/components/AiChatNG/assistant.less",
+    "src/components/AiChatNG/usePersistentDraft.ts",
+    "src/components/AiChatNG/usePersistentDraft.test.tsx",
+    "src/components/AiChatNG/context.tsx",
+    "src/components/AiChatNG/context.button.test.tsx",
+    "src/components/AiChatNG/ToolsBar.tsx",
+    "src/components/AiChatNG/AiChatContainer.tsx",
+    "src/components/AiChatNG/index.tsx",
+    "src/components/AiChatNG/components/FloatingPanel/index.tsx",
     "index.html",
     "src/main.tsx",
     "src/components/pageLayout/PageLayoutWithTabs/index.tsx",

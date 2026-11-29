@@ -132,8 +132,9 @@ func TestSSHBusyCancellationAndExpiry(t *testing.T) {
 	m.expire(s.ID)
 	_, e = m.Get(s.ID, 1, "chat-a")
 	require.Error(t, e)
-	_, e = m.Proposal(p.ID, 1, "chat-a")
-	require.Error(t, e)
+	archived, e := m.Proposal(p.ID, 1, "chat-a")
+	require.NoError(t, e, "execution evidence survives grant expiry")
+	require.Equal(t, "interrupted", archived.Phase)
 }
 
 func TestSSHAutomaticRecoveryChecks(t *testing.T) {
