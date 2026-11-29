@@ -32,7 +32,7 @@ var creationSkills = []creationSkillSpec{
 	// Dashboard 只需业务组——面板可以跨数据源，数据源交给 LLM 从 page context
 	// 或 list_datasources 自行解决，preflight 强制选一个反而限制了后续灵活性。
 	{"create-dashboard", []string{"仪表盘", "dashboard", "面板"}, []string{"busi_group_id"}},
-	{"create-alert-rule", []string{"告警规则", "告警", "alert rule"}, []string{"busi_group_id", "datasource_id"}},
+	{"create-alert-rule", []string{"告警规则", "告警", "alert rule", "数据更新监控", "爬虫监控", "数据新鲜度", "数据停更", "data freshness"}, []string{"busi_group_id", "datasource_id"}},
 }
 
 // matchCreationSkill returns the first creationSkillSpec whose keyword is
@@ -41,6 +41,17 @@ var creationSkills = []creationSkillSpec{
 // let the agent's own skill auto-selection handle it".
 func matchCreationSkill(userInput string) *creationSkillSpec {
 	lower := strings.ToLower(userInput)
+	// A freshness rule can reference an existing notification rule. Do not
+	// mistake that reference for a request to create a notification rule.
+	for _, keyword := range []string{"数据更新监控", "爬虫监控", "数据新鲜度", "数据停更", "data freshness"} {
+		if strings.Contains(lower, keyword) {
+			for i := range creationSkills {
+				if creationSkills[i].skillName == "create-alert-rule" {
+					return &creationSkills[i]
+				}
+			}
+		}
+	}
 	for i := range creationSkills {
 		for _, kw := range creationSkills[i].keywords {
 			if strings.Contains(lower, strings.ToLower(kw)) {

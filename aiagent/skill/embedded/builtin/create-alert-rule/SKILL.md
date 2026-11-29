@@ -3,7 +3,7 @@ name: create-alert-rule
 description: |
   **Create alert rules**. Prefer reusing the validated rules in integrations (standard components like Linux/MySQL/Redis/Kafka/PostgreSQL/Elasticsearch all ship ready-made rule packs); import as many rules as the user needs—one rule, a batch, or a whole pack. Only hand-write a custom rule when integrations has nothing that fits. Supports all data sources: Prometheus / Loki / ES / OpenSearch / MySQL / PG / TDengine / ClickHouse / Doris / VictoriaLogs / Host.
   ⚠️ **Do NOT use this skill for bulk YAML imports**—when the user provides a URL or a YAML file, awesome-prometheus-alerts, node-exporter.yml, and the like, use import-prom-rule instead.
-  Triggers: create an alert / add an alert / help me set up a CPU alert / add a set of alert rules for MySQL / configure common alerts for a host / I want to monitor a metric.
+  Triggers: create an alert / add an alert / help me set up a CPU alert / add a set of alert rules for MySQL / configure common alerts for a host / I want to monitor a metric / monitor crawler data freshness / database table not updating / 监控爬虫是否更新 / 数据多久没入库 / 数据新增数量不足.
 examples:
   - "Configure a set of common alert rules for the host"
   - "Add a set of alert rules for MySQL"
@@ -15,6 +15,7 @@ builtin_tools:
   - preview_alert_rule_template
   - import_alert_rule_template
   - create_alert_rule
+  - create_data_freshness_rule
   - list_busi_groups
   - list_datasources
   - list_metrics
@@ -29,6 +30,9 @@ tags:
 ---
 
 # Skill: Nightingale (N9E) Alert Rule Creation
+
+For MySQL/PostgreSQL crawler freshness and ingestion-count alerts use `create_data_freshness_rule`: first discover accessible datasource, database, table and timestamp column; confirm its business meaning and expected update interval. Preview and approval are mandatory. Never invent values. Configure the requested timezone and weekly windows through schedule_json; these filter notifications, not query execution. Trading calendars are not supported: explain this and do not silently ignore the requirement. Connection/query failure is not a stale-data result; tell users a separate database-availability alert is needed. Advise an index on the timestamp field for large tables.
+
 
 Two tools: `import_alert_rule_template` (reuse the validated rules in integrations) and `create_alert_rule` (hand-write rules).
 

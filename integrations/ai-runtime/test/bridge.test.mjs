@@ -78,7 +78,7 @@ test('Paperclip Codex adapter passes Nightingale prompt to a read-only CLI', asy
 if(process.argv.includes('--version')){console.log('codex-cli 0.146.0');process.exit(0)}
 let s='';for await(const c of process.stdin)s+=c;
 if(!s.includes('Use tool discovery/search first')||!s.includes('Available Nightingale tool names'))process.exit(4);
-if(!process.argv.includes('mcp_servers.nightingale.tools.load_skill.approval_mode="approve"')||!process.argv.includes('mcp_servers.nightingale.tools.ssh_diagnose.approval_mode="approve"'))process.exit(4);
+if(!process.argv.includes('mcp_servers.nightingale.tools.load_skill.approval_mode="approve"')||!process.argv.includes('mcp_servers.nightingale.tools.ssh_diagnose.approval_mode="approve"')||!process.argv.includes('mcp_servers.nightingale.tools.create_data_freshness_rule.approval_mode="approve"'))process.exit(4);
 if(!process.argv.includes('mcp_servers.nightingale.required=true')||!process.argv.includes('mcp_servers.nightingale.tools.request_ssh_onboarding.approval_mode="approve"'))process.exit(3);
 if(!process.argv.includes('model_reasoning_effort=\"high\"'))process.exit(5);
 if(!s.includes('N9E prompt fixture')||!process.argv.includes('read-only')||process.argv.includes('--dangerously-bypass-approvals-and-sandbox'))process.exit(2);

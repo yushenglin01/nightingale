@@ -561,6 +561,15 @@ func createAlertRule(_ context.Context, deps *aiagent.ToolDeps, args map[string]
 		UpdateBy:              user.Username,
 	}
 
+	if raw := getArgString(args, "effective_schedule_json"); raw != "" {
+		schedule, err := parseFreshnessSchedule(raw)
+		if err != nil {
+			return "", err
+		}
+		rule.TimeZone = schedule.Timezone
+		rule.EnableStimesJSON, rule.EnableEtimesJSON, rule.EnableDaysOfWeeksJSON = schedule.ruleWindows()
+	}
+
 	if err := rule.FE2DB(); err != nil {
 		return "", fmt.Errorf("failed to convert rule fields: %v", err)
 	}

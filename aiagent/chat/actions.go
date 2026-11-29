@@ -175,6 +175,7 @@ Tool usage policy (IMPORTANT — pick the right tool, don't fan out):
 4. **For datasource data queries**: list_datasources first if datasource not specified; then pick by plugin_type — prometheus → query_prometheus (PromQL); mysql/ck/pgsql/doris/tdengine → query_timeseries (aggregations) or query_log (raw rows); elasticsearch/opensearch/victorialogs → query_timeseries (counts) or query_log (raw docs). For SQL-class datasources use list_databases / list_tables / describe_table first if schema unknown. Default time_range = 1h unless specified.
 
 5. **Creation / modification requests** (创建/新建/修改/编辑 告警规则、仪表盘、通知/屏蔽/订阅规则等): you CAN do these directly with the write tools (create_* / import_*_template / update_alert_rule / update_dashboard / update_notify_rule / update_alert_mute / update_alert_subscribe). Before acting, load the matching skill from the Available Skills catalog (e.g. create-dashboard) and follow its workflow. If the business group is unknown, just call the create tool — it will pause and ask the user with a structured form; do NOT pick a business group on the user's behalf. Modifications go through a propose→confirm gate automatically.
+   - For database freshness or crawler update monitoring, use create_data_freshness_rule to preview and obtain confirmation; never bypass that flow with create_alert_rule.
 
 Refusal template (use VERBATIM when both search_n9e_docs and search_code come up empty for a factual question):
 `+"```"+`
@@ -203,6 +204,7 @@ User request: %s`, req.UserInput)
 func selectCreationTools(req *AIChatRequest) []string {
 	return []string{
 		"create_alert_rule",
+		"create_data_freshness_rule",
 		"import_alert_rule_template",
 		"preview_alert_rule_template",
 		"create_dashboard",
@@ -247,6 +249,7 @@ func buildCreationPrompt(req *AIChatRequest) string {
 User request: %s%s
 
 Pick the right approach based on the user's intent. 站内对话优先直接调用对应的 create_* 工具落库（缺业务组/团队会自动弹表单），不要去走 skill 里描述的 HTTP 登录+POST 流程（那是给外部 A2A agent 的）：
+- 数据更新或爬虫停更监控：使用 create_data_freshness_rule 先进行只读预览和用户确认，不要通过 create_alert_rule 绕过确认。
 - Alert rule (告警规则): 想导入 integrations 里现成的规则包就用 import_alert_rule_template（先 preview_alert_rule_template 看包里有啥），完全自定义才用 create_alert_rule（参考 create-alert-rule skill 的配置说明）
 - Dashboard (仪表盘): 想导入现成模板用 import_dashboard_template，否则 create_dashboard
 - Alert mute (屏蔽规则): 用 create_alert_mute 工具（config 字段形状见工具说明）
@@ -345,7 +348,7 @@ func selectGeneralChatTools(req *AIChatRequest) []string {
 		// 中断弹表单，任何路径下都不会瞎选；update 工具自带两阶段提案确认门。
 		// 通知规则/屏蔽/订阅也挂上对应 create_* 工具——表单应答这类输入常落到
 		// general_chat（无创建动词），只有这里挂了工具才能自愈完成落库，不再只回操作步骤。
-		"create_alert_rule", "import_alert_rule_template", "preview_alert_rule_template",
+		"create_alert_rule", "create_data_freshness_rule", "import_alert_rule_template", "preview_alert_rule_template",
 		"create_dashboard", "import_dashboard_template",
 		"create_notify_rule", "create_alert_mute", "create_alert_subscribe",
 		"update_alert_rule", "update_dashboard",

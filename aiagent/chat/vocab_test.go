@@ -40,3 +40,40 @@ func TestHasImportIntent(t *testing.T) {
 		})
 	}
 }
+
+func TestFreshnessCreationIntent(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  bool
+	}{
+		{"创建爬虫监控", true}, {"添加数据更新监控", true}, {"创建数据新鲜度告警", true}, {"查看数据更新监控", false}, {"查询已创建的爬虫监控", false},
+	} {
+		if got := HasCreationIntent(tc.input); got != tc.want {
+			t.Errorf("%q = %v, want %v", tc.input, got, tc.want)
+		}
+	}
+}
+func TestFreshnessToolAvailableOnBothChatRoutes(t *testing.T) {
+	for name, tools := range map[string][]string{"creation": selectCreationTools(&AIChatRequest{}), "general": selectGeneralChatTools(&AIChatRequest{})} {
+		found := false
+		for _, tool := range tools {
+			if tool == "create_data_freshness_rule" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s route does not expose freshness tool", name)
+		}
+	}
+}
+
+func TestFreshnessCreationWithExistingNotificationRule(t *testing.T) {
+	spec := matchCreationSkill("创建数据更新监控，绑定通知规则 1")
+	if spec == nil || spec.skillName != "create-alert-rule" {
+		t.Fatalf("unexpected creation skill: %+v", spec)
+	}
+	notify := matchCreationSkill("创建通知规则")
+	if notify == nil || notify.skillName != "notify-rule-copilot" {
+		t.Fatalf("unexpected notification skill: %+v", notify)
+	}
+}

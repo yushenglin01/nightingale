@@ -146,7 +146,7 @@ export async function execute(request) {
       '-c', 'mcp_servers.nightingale.required=true',
       '-c', 'mcp_servers.nightingale.tools.request_ssh_onboarding.approval_mode="approve"',
       '-c', 'mcp_servers.nightingale.tools.get_ssh_onboarding_status.approval_mode="approve"',
-      ...['list_ssh_hosts', 'connect_ssh_host', 'request_ssh_access', 'list_ssh_sessions', 'ssh_diagnose', 'propose_ssh_command', 'get_ssh_command_result', 'load_skill', 'list_targets', 'get_target_realtime_status', 'query_host_metrics_window', 'list_datasources', 'query_prometheus', 'query_log'].flatMap(name => ['-c', `mcp_servers.nightingale.tools.${name}.approval_mode="approve"`])];
+      ...['list_ssh_hosts', 'connect_ssh_host', 'request_ssh_access', 'list_ssh_sessions', 'ssh_diagnose', 'propose_ssh_command', 'get_ssh_command_result', 'load_skill', 'list_targets', 'get_target_realtime_status', 'query_host_metrics_window', 'list_datasources', 'query_prometheus', 'query_log', 'create_data_freshness_rule'].flatMap(name => ['-c', `mcp_servers.nightingale.tools.${name}.approval_mode="approve"`])];
   }
   if (request.adapter === 'claude_local') config.extraArgs = ['--allowedTools', 'mcp__nightingale__*', '--disallowedTools', 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch,Agent'];
   if (request.adapter === 'openclaw_gateway') config.payloadTemplate = { ...config.payloadTemplate, message: prompt };

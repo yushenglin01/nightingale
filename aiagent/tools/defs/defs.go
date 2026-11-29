@@ -128,6 +128,30 @@ var ListLegacyNotifyAlertRules = aiagent.AgentTool{
 	},
 }
 
+var CreateDataFreshnessRule = aiagent.AgentTool{
+	Name:        "create_data_freshness_rule",
+	Description: "为 MySQL 或 PostgreSQL 创建数据更新监控。首次调用会执行只读预览并显示确认卡；必须等待用户确认后才创建。freshness 检查最新时间的年龄（秒）；count 检查时间窗口内新增行数。不要虚构库、表、字段或周期。支持按星期和时区设置告警生效时段；交易日和节假日历尚不支持，不要忽略用户需求。",
+	Type:        aiagent.ToolTypeBuiltin,
+	Parameters: []aiagent.ToolParameter{
+		{Name: "group_id", Type: "integer", Description: "业务组 ID", Required: true},
+		{Name: "datasource_id", Type: "integer", Description: "MySQL 或 PostgreSQL 数据源 ID", Required: true},
+		{Name: "name", Type: "string", Description: "告警规则名称", Required: true},
+		{Name: "database", Type: "string", Description: "数据库名", Required: true},
+		{Name: "schema", Type: "string", Description: "PostgreSQL schema，默认 public", Required: false},
+		{Name: "table", Type: "string", Description: "表名", Required: true},
+		{Name: "time_column", Type: "string", Description: "表示入库或更新时间的时间字段，需用户确认其含义", Required: true},
+		{Name: "mode", Type: "string", Description: "freshness 或 count", Required: true},
+		{Name: "threshold", Type: "integer", Description: "freshness 为最长延迟秒数；count 为窗口内最小记录数", Required: true},
+		{Name: "window_seconds", Type: "integer", Description: "count 的统计窗口秒数", Required: false},
+		{Name: "eval_interval", Type: "integer", Description: "检查间隔，单位秒，默认 300", Required: false},
+		{Name: "schedule_json", Type: "string", Description: `生效时段 JSON，如 {"timezone":"Asia/Shanghai","windows":[{"start":"09:00","end":"17:00","days":[1,2,3,4,5]}]}；星期天为0，默认全天、服务端时区。仅过滤告警，查询仍会执行。`, Required: false},
+		{Name: "severity", Type: "integer", Description: "告警级别 1-3，默认 2", Required: false},
+		{Name: "notify_rule_ids", Type: "string", Description: "通知规则 ID JSON 数组；不填不发送通知", Required: false},
+		{Name: "proposal_id", Type: "string", Description: "确认通道专用，模型不要传", Required: false},
+		{Name: "confirmed", Type: "boolean", Description: "确认通道专用，模型不要传", Required: false},
+	},
+}
+
 var CreateAlertRule = aiagent.AgentTool{
 	Name: "create_alert_rule",
 	Description: `创建告警规则，支持 Prometheus/Loki/ES/OpenSearch/TDengine/ClickHouse/MySQL/PostgreSQL/Doris/VictoriaLogs/Host 等数据源类型。
