@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <b>Open-source alerting for your existing stack</b>
+  <b>Open-source monitoring and alert management</b>
 </p>
 
 <p align="center">
@@ -13,10 +13,6 @@
   <a href="https://pkg.go.dev/github.com/ccfos/nightingale/v6"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/ccfos/nightingale/v6.svg" /></a>
   <a href="https://coveralls.io/github/ccfos/nightingale?branch=main"><img alt="Coverage status" src="https://coveralls.io/repos/github/ccfos/nightingale/badge.svg?branch=main" /></a>
   <a href="LICENSE"><img alt="Apache-2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue" /></a>
-  <a href="https://github.com/ccfos/nightingale/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ccfos/nightingale" /></a>
-  <a href="https://hub.docker.com/r/flashcatcloud/nightingale"><img alt="Docker pulls" src="https://img.shields.io/docker/pulls/flashcatcloud/nightingale" /></a>
-  <a href="https://n9e.slack.com/join/shared_invite/zt-4ejx42fd0-S9aVULH4FTdH~jEAz80U7g"><img alt="Join the Nightingale Slack community" src="https://img.shields.io/badge/Slack-join%20the%20community-brightgreen" /></a>
-  <a href="https://glama.ai/mcp/servers/ccfos/nightingale"><img alt="ccfos/nightingale MCP server" src="https://glama.ai/mcp/servers/ccfos/nightingale/badges/score.svg" /></a>
 </p>
 
 <p align="center">
@@ -34,12 +30,6 @@ Nightingale brings alert rules, event processing, and notification routing into 
 **Self-hosted · Apache-2.0 · Built-in AI agent · MCP server**
 
 ![Nightingale queries Prometheus, VictoriaMetrics, Elasticsearch, Loki, ClickHouse, and PostgreSQL, evaluates alert rules, processes events, and routes notifications to Slack, PagerDuty, Discord, Email, Telegram, and Jira. The engine includes an AI agent and MCP server.](doc/img/readme/architecture-overseas.svg)
-
-## Why Nightingale?
-
-- **Give teams ownership of their alerts.** Organize rules into business groups, assign team permissions, and manage rules and notification settings through the UI and API.
-- **Bring scattered alerting into one place.** Evaluate rules against metrics, logs, and SQL data sources while keeping your existing collectors, storage, and Grafana dashboards.
-- **Understand what happened to an alert.** Inspect rule evaluation records, historical events, and notification results to trace a query through to delivery.
 
 ## Quick start
 
@@ -230,7 +220,6 @@ Questions, bug reports, documentation improvements, and contributions are welcom
 - [GitHub Discussions](https://github.com/ccfos/nightingale/discussions) — ask questions and share ideas.
 - [GitHub Issues](https://github.com/ccfos/nightingale/issues) — report bugs and request features. Include the version, deployment method, and steps to reproduce.
 - [Slack](https://n9e.slack.com/join/shared_invite/zt-4ejx42fd0-S9aVULH4FTdH~jEAz80U7g) — join the community.
-- [Adopter reports](https://github.com/ccfos/nightingale/issues/897) — see how others use Nightingale and share your own experience.
 - [Security policy](SECURITY.md) — report vulnerabilities privately and check version support.
 
 Before submitting a pull request, read the [contributing guide](CONTRIBUTING.md): code changes are discussed in an issue first and must be verified on a running instance. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -241,12 +230,6 @@ Nightingale was originally developed at DiDi and donated to CCF ODC in 2022. Lea
   <img alt="Nightingale contributors" src="https://contrib.rocks/image?repo=ccfos/nightingale" />
 </a>
 
-## Stargazers over time
-
-[![Stargazers over time](https://star-history.dera.page/svg?repos=ccfos/nightingale&type=Date)](https://star-history.dera.page/#ccfos/nightingale&Date)
-
 ## License
 
 Nightingale is available under the [Apache License 2.0](LICENSE).
-
-<img referrerpolicy="no-referrer-when-downgrade" src="https://play.n9e.io/stats/p/qD3jn0con" alt="" />

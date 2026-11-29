@@ -1,3 +1,22 @@
+diff --git a/index.html b/index.html
+index d6d41b0..bc1645f 100644
+--- a/index.html
++++ b/index.html
+@@ -127,14 +127,5 @@
+     <div id="root"></div>
+     <div id="hoc-renderer-root"></div>
+     <script type="module" src="/src/main.tsx"></script>
+-    <script type="module">
+-      // 根据环境变量决定是否加载 Headway widget
+-      if (!import.meta.env.VITE_IS_PRO && !import.meta.env.VITE_IS_PRO) {
+-        // 动态加载 Headway widget 脚本
+-        const script = document.createElement('script');
+-        script.src = `${import.meta.env.BASE_URL}js/widget.js`;
+-        document.head.appendChild(script);
+-      }
+-    </script>
+   </body>
+ </html>
 diff --git a/src/components/AiChatNG/ChatPanel.test.tsx b/src/components/AiChatNG/ChatPanel.test.tsx
 index bdeda90..0729b36 100644
 --- a/src/components/AiChatNG/ChatPanel.test.tsx
@@ -3216,6 +3235,376 @@ index 84e57b7..84f196d 100644
        ],
      },
      {
+diff --git a/src/components/pageLayout/PageLayoutWithTabs/DocLink.test.ts b/src/components/pageLayout/PageLayoutWithTabs/DocLink.test.ts
+index 51cf90b..938f865 100644
+--- a/src/components/pageLayout/PageLayoutWithTabs/DocLink.test.ts
++++ b/src/components/pageLayout/PageLayoutWithTabs/DocLink.test.ts
+@@ -1,5 +1,11 @@
+ jest.mock('@/components/IconFont', () => () => null);
+ jest.mock('@/utils/constant', () => ({ IS_ENT: false }));
++jest.mock(
++  '@/components/UsageDocs',
++  () =>
++    ({ children }: { children: unknown }) =>
++      children,
++);
+ 
+ import { getProductDocumentHref, getProductDocumentLink } from './DocLink';
+ 
+@@ -15,8 +21,8 @@ describe('getProductDocumentHref', () => {
+     const pageDocumentUrl = 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/rules/alert-rules/';
+ 
+     expect(getProductDocumentHref(pageDocumentUrl, false, 'zh_CN')).toBe(pageDocumentUrl);
+-    expect(getProductDocumentHref(pageDocumentUrl, false, 'en_US')).toBe('https://n9e.github.io/docs/alerting/overview?from=v9-n9e-user');
+-    expect(getProductDocumentHref(pageDocumentUrl, false, 'ja_JP')).toBe('https://n9e.github.io/docs/alerting/overview?from=v9-n9e-user');
++    expect(getProductDocumentHref(pageDocumentUrl, false, 'en_US')).toBe('https://n9e.github.io/docs/alerting/overview');
++    expect(getProductDocumentHref(pageDocumentUrl, false, 'ja_JP')).toBe('https://n9e.github.io/docs/alerting/overview');
+   });
+ 
+   it('falls back to the language suffix when n9e.github.io has no matching page', () => {
+diff --git a/src/components/pageLayout/PageLayoutWithTabs/index.tsx b/src/components/pageLayout/PageLayoutWithTabs/index.tsx
+index e538400..a105ab1 100644
+--- a/src/components/pageLayout/PageLayoutWithTabs/index.tsx
++++ b/src/components/pageLayout/PageLayoutWithTabs/index.tsx
+@@ -14,12 +14,12 @@
+  * limitations under the License.
+  *
+  */
+-import React, { ReactNode, useContext, useState, useEffect, useLayoutEffect } from 'react';
++import React, { ReactNode, useContext, useState, useEffect } from 'react';
+ import { useHistory, useLocation } from 'react-router-dom';
+ import querystring from 'query-string';
+ import { useTranslation } from 'react-i18next';
+ import { Space, Button } from 'antd';
+-import { RollbackOutlined, HistoryOutlined, GithubOutlined, CalendarOutlined } from '@ant-design/icons';
++import { RollbackOutlined, GithubOutlined } from '@ant-design/icons';
+ 
+ import AdvancedWrap, { License } from '@/components/AdvancedWrap';
+ import { CommonStateContext } from '@/App';
+@@ -72,7 +72,7 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
+   docButtonText,
+   headerCenter,
+ }) => {
+-  const { t, i18n } = useTranslation('pageLayout');
++  const { t } = useTranslation('pageLayout');
+   const history = useHistory();
+   const location = useLocation();
+   const query = querystring.parse(location.search);
+@@ -89,21 +89,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
+     }
+   }, [location.pathname]);
+ 
+-  useLayoutEffect(() => {
+-    if (!IS_ENT && !IS_PLUS) {
+-      // 如果 Headway 不存在，则每隔 1 秒尝试初始化一次
+-      const timer = setInterval(() => {
+-        if ((window as any).Headway) {
+-          clearInterval(timer);
+-          (window as any).Headway?.init({
+-            selector: '.product-changelog',
+-            account: i18n.language !== 'zh_CN' ? 'yB4rM7' : '7XMr1J',
+-          });
+-        }
+-      }, 1000);
+-    }
+-  }, [i18n.language]);
+-
+   return (
+     <div className={'page-wrapper'}>
+       {!embed && (
+@@ -149,11 +134,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
+                   <span className='page-layout-intro-container'>{introIcon}</span>
+                   <div className='page-header-action-group'>
+                     <Version />
+-                    {!IS_ENT && !IS_PLUS && (
+-                      <Button size='small' type='text' icon={<HistoryOutlined />} className='relative'>
+-                        <div className='product-changelog absolute bottom-[2px] left-[7px]'></div>
+-                      </Button>
+-                    )}
+                     <FlashAiButton />
+                     {rightArea}
+                     <DocLink link={documentUrl} />
+@@ -162,17 +142,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
+                         {t('submit_issue')}
+                       </Button>
+                     )}
+-                    {!IS_ENT && !IS_PLUS && ['zh_CN', 'zh_HK'].includes(i18n.language) && (
+-                      <Button
+-                        className='text-hint text-[11px]'
+-                        target='_blank'
+-                        href='https://c9xudyniiq.feishu.cn/scheduler/00d06ce64941261b'
+-                        size='small'
+-                        icon={<CalendarOutlined />}
+-                      >
+-                        {t('book_meeting')}
+-                      </Button>
+-                    )}
+                     <AdvancedWrap var='VITE_IS_PRO,VITE_IS_ENT'>
+                       <License />
+                     </AdvancedWrap>
+diff --git a/src/components/pageLayout/locale/en_US.ts b/src/components/pageLayout/locale/en_US.ts
+index d883346..b69efcb 100644
+--- a/src/components/pageLayout/locale/en_US.ts
++++ b/src/components/pageLayout/locale/en_US.ts
+@@ -7,7 +7,6 @@ const en_US = {
+   docsCenter: 'Docs center',
+   viewDemo: 'View demo',
+   submit_issue: 'Submit issue',
+-  book_meeting: 'Book a meeting',
+   theme: {
+     title: 'Theme settings',
+     title_help: 'Setting only for current user',
+diff --git a/src/components/pageLayout/locale/es_ES.ts b/src/components/pageLayout/locale/es_ES.ts
+index 796a3d0..71ed14e 100644
+--- a/src/components/pageLayout/locale/es_ES.ts
++++ b/src/components/pageLayout/locale/es_ES.ts
+@@ -1,19 +1,18 @@
+ const es_ES = {
+-  "profile": "Datos personales",
+-  "themeSetting": "Ajustes del tema",
+-  "language": "Idioma",
+-  "logout": "Cerrar sesión",
+-  "docs": "Documentación",
+-  "docsCenter": "Centro de documentación",
+-  "viewDemo": "Ver la demo",
+-  "submit_issue": "Informar de un problema",
+-  "book_meeting": "Agendar una conversación",
+-  "theme": {
+-    "title": "Configuración del tema",
+-    "title_help": "La configuración solo se aplica al usuario actual",
+-    "sideMenu": "Panel lateral",
+-    "sideMenu_help": "Solo se aplica en el modo claro"
+-  }
++  profile: 'Datos personales',
++  themeSetting: 'Ajustes del tema',
++  language: 'Idioma',
++  logout: 'Cerrar sesión',
++  docs: 'Documentación',
++  docsCenter: 'Centro de documentación',
++  viewDemo: 'Ver la demo',
++  submit_issue: 'Informar de un problema',
++  theme: {
++    title: 'Configuración del tema',
++    title_help: 'La configuración solo se aplica al usuario actual',
++    sideMenu: 'Panel lateral',
++    sideMenu_help: 'Solo se aplica en el modo claro',
++  },
+ };
+ 
+ export default es_ES;
+diff --git a/src/components/pageLayout/locale/fr_FR.ts b/src/components/pageLayout/locale/fr_FR.ts
+index 4730adb..5695853 100644
+--- a/src/components/pageLayout/locale/fr_FR.ts
++++ b/src/components/pageLayout/locale/fr_FR.ts
+@@ -1,19 +1,18 @@
+ const fr_FR = {
+-  "profile": "Mon profil",
+-  "themeSetting": "Paramètres du thème",
+-  "language": "Langue",
+-  "logout": "Se déconnecter",
+-  "docs": "Documentation",
+-  "docsCenter": "Centre de documentation",
+-  "viewDemo": "Voir la démo",
+-  "submit_issue": "Signaler un problème",
+-  "book_meeting": "Prendre rendez-vous",
+-  "theme": {
+-    "title": "Configuration du thème",
+-    "title_help": "Ce réglage ne s'applique qu'à l'utilisateur courant",
+-    "sideMenu": "Panneau latéral",
+-    "sideMenu_help": "S'applique uniquement en mode clair"
+-  }
++  profile: 'Mon profil',
++  themeSetting: 'Paramètres du thème',
++  language: 'Langue',
++  logout: 'Se déconnecter',
++  docs: 'Documentation',
++  docsCenter: 'Centre de documentation',
++  viewDemo: 'Voir la démo',
++  submit_issue: 'Signaler un problème',
++  theme: {
++    title: 'Configuration du thème',
++    title_help: "Ce réglage ne s'applique qu'à l'utilisateur courant",
++    sideMenu: 'Panneau latéral',
++    sideMenu_help: "S'applique uniquement en mode clair",
++  },
+ };
+ 
+ export default fr_FR;
+diff --git a/src/components/pageLayout/locale/id_ID.ts b/src/components/pageLayout/locale/id_ID.ts
+index eaf54ab..b76c71d 100644
+--- a/src/components/pageLayout/locale/id_ID.ts
++++ b/src/components/pageLayout/locale/id_ID.ts
+@@ -1,19 +1,18 @@
+ const id_ID = {
+-  "profile": "Data pribadi",
+-  "themeSetting": "Pengaturan tema",
+-  "language": "Bahasa",
+-  "logout": "Keluar",
+-  "docs": "Dokumentasi",
+-  "docsCenter": "Pusat dokumentasi",
+-  "viewDemo": "Lihat demo",
+-  "submit_issue": "Laporkan masalah",
+-  "book_meeting": "Jadwalkan diskusi",
+-  "theme": {
+-    "title": "Konfigurasi tema",
+-    "title_help": "Konfigurasi ini hanya berlaku untuk pengguna saat ini",
+-    "sideMenu": "Panel samping",
+-    "sideMenu_help": "Hanya berlaku pada mode terang"
+-  }
++  profile: 'Data pribadi',
++  themeSetting: 'Pengaturan tema',
++  language: 'Bahasa',
++  logout: 'Keluar',
++  docs: 'Dokumentasi',
++  docsCenter: 'Pusat dokumentasi',
++  viewDemo: 'Lihat demo',
++  submit_issue: 'Laporkan masalah',
++  theme: {
++    title: 'Konfigurasi tema',
++    title_help: 'Konfigurasi ini hanya berlaku untuk pengguna saat ini',
++    sideMenu: 'Panel samping',
++    sideMenu_help: 'Hanya berlaku pada mode terang',
++  },
+ };
+ 
+ export default id_ID;
+diff --git a/src/components/pageLayout/locale/ja_JP.ts b/src/components/pageLayout/locale/ja_JP.ts
+index 218f4de..d51ca63 100644
+--- a/src/components/pageLayout/locale/ja_JP.ts
++++ b/src/components/pageLayout/locale/ja_JP.ts
+@@ -7,7 +7,6 @@ const ja_JP = {
+   docsCenter: 'ドキュメントセンター',
+   viewDemo: 'デモを見る',
+   submit_issue: '問題を提出',
+-  book_meeting: 'ミーティングを予約',
+   theme: {
+     title: 'テーマ設定',
+     title_help: '設定は現在のユーザーにのみ適用されます',
+diff --git a/src/components/pageLayout/locale/ko_KR.ts b/src/components/pageLayout/locale/ko_KR.ts
+index 80d6b52..7d60e91 100644
+--- a/src/components/pageLayout/locale/ko_KR.ts
++++ b/src/components/pageLayout/locale/ko_KR.ts
+@@ -1,19 +1,18 @@
+ const ko_KR = {
+-  "profile": "내 정보",
+-  "themeSetting": "테마 설정",
+-  "language": "언어",
+-  "logout": "로그아웃",
+-  "docs": "문서",
+-  "docsCenter": "문서 센터",
+-  "viewDemo": "데모 보기",
+-  "submit_issue": "문제 신고",
+-  "book_meeting": "상담 예약",
+-  "theme": {
+-    "title": "테마 설정",
+-    "title_help": "이 설정은 현재 사용자에게만 적용됩니다",
+-    "sideMenu": "사이드바",
+-    "sideMenu_help": "라이트 모드에서만 적용됩니다"
+-  }
++  profile: '내 정보',
++  themeSetting: '테마 설정',
++  language: '언어',
++  logout: '로그아웃',
++  docs: '문서',
++  docsCenter: '문서 센터',
++  viewDemo: '데모 보기',
++  submit_issue: '문제 신고',
++  theme: {
++    title: '테마 설정',
++    title_help: '이 설정은 현재 사용자에게만 적용됩니다',
++    sideMenu: '사이드바',
++    sideMenu_help: '라이트 모드에서만 적용됩니다',
++  },
+ };
+ 
+ export default ko_KR;
+diff --git a/src/components/pageLayout/locale/pt_BR.ts b/src/components/pageLayout/locale/pt_BR.ts
+index a5d5c1a..9587bc3 100644
+--- a/src/components/pageLayout/locale/pt_BR.ts
++++ b/src/components/pageLayout/locale/pt_BR.ts
+@@ -1,19 +1,18 @@
+ const pt_BR = {
+-  "profile": "Dados pessoais",
+-  "themeSetting": "Configurações de tema",
+-  "language": "Idioma",
+-  "logout": "Sair",
+-  "docs": "Documentação",
+-  "docsCenter": "Central de documentação",
+-  "viewDemo": "Ver demonstração",
+-  "submit_issue": "Relatar um problema",
+-  "book_meeting": "Agendar uma conversa",
+-  "theme": {
+-    "title": "Configuração de tema",
+-    "title_help": "A configuração vale apenas para o usuário atual",
+-    "sideMenu": "Painel lateral",
+-    "sideMenu_help": "Válido apenas no modo claro"
+-  }
++  profile: 'Dados pessoais',
++  themeSetting: 'Configurações de tema',
++  language: 'Idioma',
++  logout: 'Sair',
++  docs: 'Documentação',
++  docsCenter: 'Central de documentação',
++  viewDemo: 'Ver demonstração',
++  submit_issue: 'Relatar um problema',
++  theme: {
++    title: 'Configuração de tema',
++    title_help: 'A configuração vale apenas para o usuário atual',
++    sideMenu: 'Painel lateral',
++    sideMenu_help: 'Válido apenas no modo claro',
++  },
+ };
+ 
+ export default pt_BR;
+diff --git a/src/components/pageLayout/locale/ru_RU.ts b/src/components/pageLayout/locale/ru_RU.ts
+index 1364041..9105b55 100644
+--- a/src/components/pageLayout/locale/ru_RU.ts
++++ b/src/components/pageLayout/locale/ru_RU.ts
+@@ -7,7 +7,6 @@ const ru_RU = {
+   docsCenter: 'Центр документации',
+   viewDemo: 'Демо',
+   submit_issue: 'Сообщить о проблеме',
+-  book_meeting: 'Записаться на встречу',
+   theme: {
+     title: 'Настройка темы',
+     title_help: 'Настройка действует только для текущего пользователя',
+diff --git a/src/components/pageLayout/locale/zh_CN.ts b/src/components/pageLayout/locale/zh_CN.ts
+index 6b47993..37d10dc 100644
+--- a/src/components/pageLayout/locale/zh_CN.ts
++++ b/src/components/pageLayout/locale/zh_CN.ts
+@@ -7,7 +7,6 @@ const zh_CN = {
+   docsCenter: '文档中心',
+   viewDemo: '查看 DEMO',
+   submit_issue: '提交问题',
+-  book_meeting: '预约交流',
+   theme: {
+     title: '主题配置',
+     title_help: '配置仅对当前用户生效',
+diff --git a/src/components/pageLayout/locale/zh_HK.ts b/src/components/pageLayout/locale/zh_HK.ts
+index dda6239..f3b0d07 100644
+--- a/src/components/pageLayout/locale/zh_HK.ts
++++ b/src/components/pageLayout/locale/zh_HK.ts
+@@ -7,7 +7,6 @@ const zh_HK = {
+   docsCenter: '文檔中心',
+   viewDemo: '查看 DEMO',
+   submit_issue: '提交問題',
+-  book_meeting: '預約交流',
+   theme: {
+     title: '主題配置',
+     title_help: '配置僅對當前用戶生效',
+diff --git a/src/main.tsx b/src/main.tsx
+index ac7d5c3..d104dd2 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -26,7 +26,7 @@ import { IS_ENT } from './utils/constant';
+ // 在页面渲染前初始化主题，避免样式闪烁
+ initTheme();
+ 
+-// 指向官网/Flashduty/夜莺新官网的链接统一携带 from 渠道参数；非中文界面的旧文档链接跳转到夜莺新官网
++// 非中文界面的旧文档链接跳转到对应语言的文档页面。
+ initFlashcatFrom({ getLanguage: () => i18nInit.language, isEnt: IS_ENT });
+ 
+ const root = createRoot(document.getElementById('root')!);
 diff --git a/src/pages/aiConfig/llmConfigs/locale/en_US.ts b/src/pages/aiConfig/llmConfigs/locale/en_US.ts
 index 3be1a16..bceb4cd 100644
 --- a/src/pages/aiConfig/llmConfigs/locale/en_US.ts
@@ -4313,6 +4702,3653 @@ index f8f687c..a502456 100644
 +  }
    return adjustedValues;
  }
+diff --git a/src/pages/help/NotificationSettings/Webhooks.tsx b/src/pages/help/NotificationSettings/Webhooks.tsx
+index cccc964..5f2bcee 100644
+--- a/src/pages/help/NotificationSettings/Webhooks.tsx
++++ b/src/pages/help/NotificationSettings/Webhooks.tsx
+@@ -1,15 +1,13 @@
+-import React, { useContext, useEffect } from 'react';
++import React, { useEffect } from 'react';
+ import { Alert, Form, Input, Switch, Button, InputNumber, Row, Col, message } from 'antd';
+ import { PlusCircleOutlined, MinusCircleOutlined, CloseOutlined } from '@ant-design/icons';
+-import { useTranslation, Trans } from 'react-i18next';
++import { useTranslation } from 'react-i18next';
+ import _ from 'lodash';
+-import { CommonStateContext } from '@/App';
+ import Markdown from '@/components/Markdown';
+ import { getWebhooks, putWebhooks } from './services';
+ 
+ export default function Webhooks() {
+   const { t } = useTranslation('notificationSettings');
+-  const { isPlus } = useContext(CommonStateContext);
+   const [form] = Form.useForm();
+ 
+   useEffect(() => {
+@@ -195,24 +193,6 @@ export default function Webhooks() {
+           </div>
+         </Form>
+       </div>
+-      {!isPlus && (
+-        <div className='webhooks-doc'>
+-          <Alert
+-            type='info'
+-            message={
+-              <Trans
+-                ns='notificationSettings'
+-                i18nKey='webhooks.help'
+-                components={{
+-                  a1: <a href='https://www.pagerduty.com/' target='_blank' />,
+-                  a2: <a href='https://flashcat.cloud/product/flashduty/' target='_blank' />,
+-                  br: <br />,
+-                }}
+-              />
+-            }
+-          />
+-        </div>
+-      )}
+     </div>
+   );
+ }
+diff --git a/src/pages/help/NotificationSettings/locale/en_US.ts b/src/pages/help/NotificationSettings/locale/en_US.ts
+index 5f82091..224b4aa 100644
+--- a/src/pages/help/NotificationSettings/locale/en_US.ts
++++ b/src/pages/help/NotificationSettings/locale/en_US.ts
+@@ -13,18 +13,6 @@ const en_US = {
+     basic_auth_password: 'Password (Basic Auth)',
+     skip_verify: 'Skip SSL verify',
+     add: 'Add',
+-    help: `
+-      If you want to forward all Nightingale alert events to another platform for processing, you can achieve this through the global callback URL here.
+-      <br />
+-      <br />
+-      Generally speaking, the monitoring system focuses on data collection, storage, analysis, and alert event generation. The subsequent routing, noise reduction, claiming, escalation, scheduling, and collaboration on events is usually handled by a separate product, collectively called an OnCall product. OnCall products are widely used in companies that practice the SRE concept.
+-      <br />
+-      <br />
+-      OnCall products usually can connect to various monitoring systems, such as Prometheus, Nightingale, Zabbix, ElastAlert, Blue Whale, various cloud monitoring, etc. Each monitoring system pushes alert events to the OnCall center through webhooks, and users complete subsequent routing, noise reduction, and processing in the OnCall center.
+-      <br />
+-      <br />
+-      Well-known OnCall products include <a1>PagerDuty</a1> overseas and <a2>FlashDuty</a2> in China.
+-    `,
+   },
+   script: {
+     title: 'Script',
+diff --git a/src/pages/help/NotificationSettings/locale/es_ES.ts b/src/pages/help/NotificationSettings/locale/es_ES.ts
+index c34b029..0045094 100644
+--- a/src/pages/help/NotificationSettings/locale/es_ES.ts
++++ b/src/pages/help/NotificationSettings/locale/es_ES.ts
+@@ -1,54 +1,51 @@
+ const es_ES = {
+-  "title": "Ajustes de notificación",
+-  "disabled": "Desactivar",
+-  "webhooks": {
+-    "help_content": "Los callbacks integran Nightingale con otros sistemas. Cuando se genera un evento de alerta, se envía a cada URL configurada; puedes desarrollar tu propia API HTTP, apuntarla aquí e implementar la lógica automatizada que necesites. Nightingale llama a esas direcciones por POST, con el contenido del evento en JSON en el cuerpo de la solicitud; la estructura de los datos está descrita [aquí](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Para probarlo, usa una máquina que vea a Nightingale por la red (digamos, 10.1.2.3) y abre un puerto con nc, por ejemplo `nc -k -l 4321`, que hace que nc escuche en el puerto 4321. Configura `http://10.1.2.3:4321` como URL de callback, crea una regla de alerta y, en cuanto se dispare, Nightingale llamará a esa dirección y verás en la salida de nc el formato exacto de los datos enviados.",
+-    "title": "URL de callback",
+-    "enable": "Activar",
+-    "note": "Observación",
+-    "url": "URL",
+-    "timeout": "Tiempo de espera (s)",
+-    "basic_auth_user": "Usuario (Basic Auth)",
+-    "basic_auth_password": "Contraseña (Basic Auth)",
+-    "skip_verify": "Omitir la verificación SSL",
+-    "add": "Añadir",
+-    "help": "\n      Si quieres reenviar todos los eventos de alerta de Nightingale a otra plataforma, usa la URL de callback global de abajo.\n      <br />\n      <br />\n      Por lo general, un sistema de monitorización se ocupa de la recolección, el almacenamiento, el análisis y la generación de los eventos, mientras que la distribución, la reducción de ruido, la asignación, el escalado, los turnos de guardia y la colaboración corren a cargo de un producto aparte, de tipo OnCall, muy extendido en las empresas que aplican SRE.\n      <br />\n      <br />\n      Los productos de OnCall suelen integrarse con distintos sistemas de monitorización, como Prometheus, Nightingale, Zabbix, ElastAlert, BlueKing y las monitorizaciones de las nubes públicas. Cada uno de ellos envía los eventos al centro de OnCall mediante webhooks, y allí es donde se distribuyen, se filtra el ruido y se tratan.\n      <br />\n      <br />\n      Entre los productos de OnCall destacamos <a1>PagerDuty</a1> fuera de China y <a2>FlashDuty</a2> dentro.\n    "
++  title: 'Ajustes de notificación',
++  disabled: 'Desactivar',
++  webhooks: {
++    help_content:
++      'Los callbacks integran Nightingale con otros sistemas. Cuando se genera un evento de alerta, se envía a cada URL configurada; puedes desarrollar tu propia API HTTP, apuntarla aquí e implementar la lógica automatizada que necesites. Nightingale llama a esas direcciones por POST, con el contenido del evento en JSON en el cuerpo de la solicitud; la estructura de los datos está descrita [aquí](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Para probarlo, usa una máquina que vea a Nightingale por la red (digamos, 10.1.2.3) y abre un puerto con nc, por ejemplo `nc -k -l 4321`, que hace que nc escuche en el puerto 4321. Configura `http://10.1.2.3:4321` como URL de callback, crea una regla de alerta y, en cuanto se dispare, Nightingale llamará a esa dirección y verás en la salida de nc el formato exacto de los datos enviados.',
++    title: 'URL de callback',
++    enable: 'Activar',
++    note: 'Observación',
++    url: 'URL',
++    timeout: 'Tiempo de espera (s)',
++    basic_auth_user: 'Usuario (Basic Auth)',
++    basic_auth_password: 'Contraseña (Basic Auth)',
++    skip_verify: 'Omitir la verificación SSL',
++    add: 'Añadir',
+   },
+-  "script": {
+-    "title": "Script de notificación",
+-    "enable": "Activar",
+-    "timeout": "Tiempo de espera (s)",
+-    "type": [
+-      "Usar un script",
+-      "Usar una ruta"
+-    ],
+-    "path": "Ruta del archivo",
+-    "content": "Contenido del script"
++  script: {
++    title: 'Script de notificación',
++    enable: 'Activar',
++    timeout: 'Tiempo de espera (s)',
++    type: ['Usar un script', 'Usar una ruta'],
++    path: 'Ruta del archivo',
++    content: 'Contenido del script',
+   },
+-  "channels": {
+-    "title": "Medios de notificación",
+-    "name": "Nombre",
+-    "ident": "Identificador",
+-    "ident_msg1": "El identificador solo puede contener letras, números, guiones bajos y guiones",
+-    "ident_msg2": "Este identificador ya existe",
+-    "hide": "Ocultar",
+-    "add": "Añadir",
+-    "add_title": "Añadir medio de notificación",
+-    "edit_title": "Editar medio de notificación",
+-    "enabled": "Activar"
++  channels: {
++    title: 'Medios de notificación',
++    name: 'Nombre',
++    ident: 'Identificador',
++    ident_msg1: 'El identificador solo puede contener letras, números, guiones bajos y guiones',
++    ident_msg2: 'Este identificador ya existe',
++    hide: 'Ocultar',
++    add: 'Añadir',
++    add_title: 'Añadir medio de notificación',
++    edit_title: 'Editar medio de notificación',
++    enabled: 'Activar',
+   },
+-  "contacts": {
+-    "title": "Contacto",
+-    "add_title": "Añadir contacto",
+-    "edit_title": "Editar contacto"
++  contacts: {
++    title: 'Contacto',
++    add_title: 'Añadir contacto',
++    edit_title: 'Editar contacto',
+   },
+-  "smtp": {
+-    "title": "Configuración SMTP",
+-    "testMessage": "Correo de prueba enviado; revisa tu bandeja de entrada"
++  smtp: {
++    title: 'Configuración SMTP',
++    testMessage: 'Correo de prueba enviado; revisa tu bandeja de entrada',
++  },
++  ibex: {
++    title: 'Configuración de autorreparación',
+   },
+-  "ibex": {
+-    "title": "Configuración de autorreparación"
+-  }
+ };
+ 
+ export default es_ES;
+diff --git a/src/pages/help/NotificationSettings/locale/fr_FR.ts b/src/pages/help/NotificationSettings/locale/fr_FR.ts
+index cc9390f..a729aa8 100644
+--- a/src/pages/help/NotificationSettings/locale/fr_FR.ts
++++ b/src/pages/help/NotificationSettings/locale/fr_FR.ts
+@@ -1,54 +1,51 @@
+ const fr_FR = {
+-  "title": "Paramètres de notification",
+-  "disabled": "Désactiver",
+-  "webhooks": {
+-    "help_content": "Les rappels relient Nightingale à d'autres systèmes. Chaque événement d'alerte produit est envoyé à toutes les URL de rappel : vous pouvez donc développer votre propre API HTTP, la déclarer ici, recevoir les événements et y greffer votre logique automatisée ou sur mesure. Nightingale appelle en HTTP POST et place le contenu de l'événement au format JSON dans le corps de la requête ; la structure des données est décrite [ici](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Pour l'essayer, prenez une machine joignable depuis Nightingale, par exemple d'adresse 10.1.2.3, et ouvrez-y un port avec nc, comme `nc -k -l 4321` qui écoute sur le port 4321. Déclarez ensuite `http://10.1.2.3:4321` comme URL de rappel, créez une règle d'alerte, et dès qu'elle se déclenche Nightingale appelle cette adresse : la sortie de nc vous montre alors le format exact des données.",
+-    "title": "URL de rappel",
+-    "enable": "Activer",
+-    "note": "Remarque",
+-    "url": "URL",
+-    "timeout": "Délai maximal (s)",
+-    "basic_auth_user": "Identifiant (Basic Auth)",
+-    "basic_auth_password": "Mot de passe (Basic Auth)",
+-    "skip_verify": "Ignorer la vérification SSL",
+-    "add": "Ajouter",
+-    "help": "\n      Pour transférer l'ensemble des événements d'alerte de Nightingale vers une autre plateforme, l'URL de rappel globale ci-dessous est la solution.\n      <br />\n      <br />\n      Un système de supervision se concentre en général sur la collecte, le stockage et l'analyse des données ainsi que sur la création des événements d'alerte. La distribution, la réduction du bruit, la prise en charge, l'escalade, les tours d'astreinte et la collaboration relèvent d'un produit distinct, dit produit OnCall, largement adopté par les entreprises qui pratiquent le SRE.\n      <br />\n      <br />\n      Ces produits se connectent à la plupart des systèmes de supervision, comme Prometheus, Nightingale, Zabbix, ElastAlert, BlueKing ou les offres de supervision des clouds. Chaque système pousse ses événements vers le centre OnCall par webhook, où l'utilisateur assure ensuite la distribution, le filtrage et le traitement.\n      <br />\n      <br />\n      À l'international, <a1>PagerDuty</a1> fait référence ; en Chine, c'est <a2>FlashDuty</a2>.\n    "
++  title: 'Paramètres de notification',
++  disabled: 'Désactiver',
++  webhooks: {
++    help_content:
++      "Les rappels relient Nightingale à d'autres systèmes. Chaque événement d'alerte produit est envoyé à toutes les URL de rappel : vous pouvez donc développer votre propre API HTTP, la déclarer ici, recevoir les événements et y greffer votre logique automatisée ou sur mesure. Nightingale appelle en HTTP POST et place le contenu de l'événement au format JSON dans le corps de la requête ; la structure des données est décrite [ici](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Pour l'essayer, prenez une machine joignable depuis Nightingale, par exemple d'adresse 10.1.2.3, et ouvrez-y un port avec nc, comme `nc -k -l 4321` qui écoute sur le port 4321. Déclarez ensuite `http://10.1.2.3:4321` comme URL de rappel, créez une règle d'alerte, et dès qu'elle se déclenche Nightingale appelle cette adresse : la sortie de nc vous montre alors le format exact des données.",
++    title: 'URL de rappel',
++    enable: 'Activer',
++    note: 'Remarque',
++    url: 'URL',
++    timeout: 'Délai maximal (s)',
++    basic_auth_user: 'Identifiant (Basic Auth)',
++    basic_auth_password: 'Mot de passe (Basic Auth)',
++    skip_verify: 'Ignorer la vérification SSL',
++    add: 'Ajouter',
+   },
+-  "script": {
+-    "title": "Script de notification",
+-    "enable": "Activer",
+-    "timeout": "Délai maximal (s)",
+-    "type": [
+-      "Utiliser un script",
+-      "Utiliser un chemin"
+-    ],
+-    "path": "Chemin du fichier",
+-    "content": "Contenu du script"
++  script: {
++    title: 'Script de notification',
++    enable: 'Activer',
++    timeout: 'Délai maximal (s)',
++    type: ['Utiliser un script', 'Utiliser un chemin'],
++    path: 'Chemin du fichier',
++    content: 'Contenu du script',
+   },
+-  "channels": {
+-    "title": "Médias de notification",
+-    "name": "Nom",
+-    "ident": "Identifiant",
+-    "ident_msg1": "L'identifiant ne peut contenir que des lettres, des chiffres, des tirets bas et des tirets",
+-    "ident_msg2": "Cet identifiant existe déjà",
+-    "hide": "Masquer",
+-    "add": "Ajouter",
+-    "add_title": "Ajouter un média de notification",
+-    "edit_title": "Modifier le média de notification",
+-    "enabled": "Activer"
++  channels: {
++    title: 'Médias de notification',
++    name: 'Nom',
++    ident: 'Identifiant',
++    ident_msg1: "L'identifiant ne peut contenir que des lettres, des chiffres, des tirets bas et des tirets",
++    ident_msg2: 'Cet identifiant existe déjà',
++    hide: 'Masquer',
++    add: 'Ajouter',
++    add_title: 'Ajouter un média de notification',
++    edit_title: 'Modifier le média de notification',
++    enabled: 'Activer',
+   },
+-  "contacts": {
+-    "title": "Moyen de contact",
+-    "add_title": "Ajouter un moyen de contact",
+-    "edit_title": "Modifier le moyen de contact"
++  contacts: {
++    title: 'Moyen de contact',
++    add_title: 'Ajouter un moyen de contact',
++    edit_title: 'Modifier le moyen de contact',
+   },
+-  "smtp": {
+-    "title": "Réglages SMTP",
+-    "testMessage": "L'e-mail de test a été envoyé ; vérifiez votre boîte de réception"
++  smtp: {
++    title: 'Réglages SMTP',
++    testMessage: "L'e-mail de test a été envoyé ; vérifiez votre boîte de réception",
++  },
++  ibex: {
++    title: "Configuration de l'autoréparation",
+   },
+-  "ibex": {
+-    "title": "Configuration de l'autoréparation"
+-  }
+ };
+ 
+ export default fr_FR;
+diff --git a/src/pages/help/NotificationSettings/locale/id_ID.ts b/src/pages/help/NotificationSettings/locale/id_ID.ts
+index 5fc4d4b..a0a44d2 100644
+--- a/src/pages/help/NotificationSettings/locale/id_ID.ts
++++ b/src/pages/help/NotificationSettings/locale/id_ID.ts
+@@ -1,54 +1,51 @@
+ const id_ID = {
+-  "title": "Pengaturan notifikasi",
+-  "disabled": "Nonaktifkan",
+-  "webhooks": {
+-    "help_content": "Callback menghubungkan Nightingale dengan sistem lain. Setiap event alert yang dihasilkan Nightingale dikirim ke tiap URL callback, jadi Anda bisa membuat API HTTP sendiri, mendaftarkannya di sini, menerima event alert Nightingale, lalu menjalankan logika otomatis atau khusus di atasnya. Nightingale memanggilnya dengan metode HTTP POST dan menaruh isi event dalam format JSON di body permintaan; struktur datanya bisa dilihat [di sini](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Untuk mencobanya, siapkan sebuah mesin yang terjangkau jaringan Nightingale, misalnya beralamat IP 10.1.2.3, lalu buka sebuah porta dengan nc, misalnya `nc -k -l 4321` agar nc mendengarkan di porta 4321. Daftarkan `http://10.1.2.3:4321` sebagai URL callback, buat satu aturan alert, dan begitu alert terpicu Nightingale akan memanggil alamat itu sehingga format data lengkapnya terlihat pada keluaran perintah nc.",
+-    "title": "URL callback",
+-    "enable": "Aktifkan",
+-    "note": "Catatan",
+-    "url": "URL",
+-    "timeout": "Batas waktu (dtk)",
+-    "basic_auth_user": "Nama pengguna (Basic Auth)",
+-    "basic_auth_password": "Kata sandi (Basic Auth)",
+-    "skip_verify": "Lewati verifikasi SSL",
+-    "add": "Tambah",
+-    "help": "\n      Bila Anda ingin meneruskan seluruh event alert Nightingale ke platform lain, URL callback global di sini adalah caranya.\n      <br />\n      <br />\n      Umumnya sistem pemantauan berfokus pada pengumpulan, penyimpanan, dan analisis data serta pembuatan event alert, sementara distribusi, pengurangan noise, klaim, eskalasi, penjadwalan jaga, dan kolaborasi atas event ditangani produk tersendiri. Produk semacam itu disebut produk OnCall, dan banyak dipakai perusahaan yang menerapkan prinsip SRE.\n      <br />\n      <br />\n      Produk OnCall biasanya bisa terhubung ke berbagai sistem pemantauan seperti Prometheus, Nightingale, Zabbix, ElastAlert, BlueKing, dan berbagai layanan pemantauan awan. Tiap sistem mengirimkan event alert ke pusat OnCall lewat webhook, lalu distribusi, penyaringan, dan penanganannya diselesaikan di sana.\n      <br />\n      <br />\n      Di kancah internasional, <a1>PagerDuty</a1> adalah pilihan utama, sedangkan di Tiongkok <a2>FlashDuty</a2>.\n    "
++  title: 'Pengaturan notifikasi',
++  disabled: 'Nonaktifkan',
++  webhooks: {
++    help_content:
++      'Callback menghubungkan Nightingale dengan sistem lain. Setiap event alert yang dihasilkan Nightingale dikirim ke tiap URL callback, jadi Anda bisa membuat API HTTP sendiri, mendaftarkannya di sini, menerima event alert Nightingale, lalu menjalankan logika otomatis atau khusus di atasnya. Nightingale memanggilnya dengan metode HTTP POST dan menaruh isi event dalam format JSON di body permintaan; struktur datanya bisa dilihat [di sini](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Untuk mencobanya, siapkan sebuah mesin yang terjangkau jaringan Nightingale, misalnya beralamat IP 10.1.2.3, lalu buka sebuah porta dengan nc, misalnya `nc -k -l 4321` agar nc mendengarkan di porta 4321. Daftarkan `http://10.1.2.3:4321` sebagai URL callback, buat satu aturan alert, dan begitu alert terpicu Nightingale akan memanggil alamat itu sehingga format data lengkapnya terlihat pada keluaran perintah nc.',
++    title: 'URL callback',
++    enable: 'Aktifkan',
++    note: 'Catatan',
++    url: 'URL',
++    timeout: 'Batas waktu (dtk)',
++    basic_auth_user: 'Nama pengguna (Basic Auth)',
++    basic_auth_password: 'Kata sandi (Basic Auth)',
++    skip_verify: 'Lewati verifikasi SSL',
++    add: 'Tambah',
+   },
+-  "script": {
+-    "title": "Skrip notifikasi",
+-    "enable": "Aktifkan",
+-    "timeout": "Batas waktu (dtk)",
+-    "type": [
+-      "Gunakan skrip",
+-      "Gunakan jalur berkas"
+-    ],
+-    "path": "Jalur berkas",
+-    "content": "Isi skrip"
++  script: {
++    title: 'Skrip notifikasi',
++    enable: 'Aktifkan',
++    timeout: 'Batas waktu (dtk)',
++    type: ['Gunakan skrip', 'Gunakan jalur berkas'],
++    path: 'Jalur berkas',
++    content: 'Isi skrip',
+   },
+-  "channels": {
+-    "title": "Media notifikasi",
+-    "name": "Nama",
+-    "ident": "Identitas",
+-    "ident_msg1": "Identitas hanya boleh memuat huruf, angka, garis bawah, dan tanda hubung",
+-    "ident_msg2": "Identitas sudah dipakai",
+-    "hide": "Sembunyikan",
+-    "add": "Tambah",
+-    "add_title": "Tambah media notifikasi",
+-    "edit_title": "Ubah media notifikasi",
+-    "enabled": "Aktifkan"
++  channels: {
++    title: 'Media notifikasi',
++    name: 'Nama',
++    ident: 'Identitas',
++    ident_msg1: 'Identitas hanya boleh memuat huruf, angka, garis bawah, dan tanda hubung',
++    ident_msg2: 'Identitas sudah dipakai',
++    hide: 'Sembunyikan',
++    add: 'Tambah',
++    add_title: 'Tambah media notifikasi',
++    edit_title: 'Ubah media notifikasi',
++    enabled: 'Aktifkan',
+   },
+-  "contacts": {
+-    "title": "Kontak",
+-    "add_title": "Tambah kontak",
+-    "edit_title": "Ubah kontak"
++  contacts: {
++    title: 'Kontak',
++    add_title: 'Tambah kontak',
++    edit_title: 'Ubah kontak',
+   },
+-  "smtp": {
+-    "title": "Pengaturan SMTP",
+-    "testMessage": "Email uji telah dikirim; silakan periksa kotak masuk"
++  smtp: {
++    title: 'Pengaturan SMTP',
++    testMessage: 'Email uji telah dikirim; silakan periksa kotak masuk',
++  },
++  ibex: {
++    title: 'Konfigurasi pemulihan otomatis',
+   },
+-  "ibex": {
+-    "title": "Konfigurasi pemulihan otomatis"
+-  }
+ };
+ 
+ export default id_ID;
+diff --git a/src/pages/help/NotificationSettings/locale/ja_JP.ts b/src/pages/help/NotificationSettings/locale/ja_JP.ts
+index 6821eba..dcd53b0 100644
+--- a/src/pages/help/NotificationSettings/locale/ja_JP.ts
++++ b/src/pages/help/NotificationSettings/locale/ja_JP.ts
+@@ -1,52 +1,50 @@
+ const ja_JP = {
+-  title: "通知設定",
++  title: '通知設定',
+   disabled: '無効',
+   webhooks: {
+     help_content:
+-      "コールバック機構、夜莺と他のシステムとの統合に使用されます。夜莺がアラートイベントを生成した後、各コールバックアドレスにプッシュします。夜莺がコールバックする際に使用する HTTP メソッドは POST です。HTTP リクエストボディにアラートイベントの内容を JSON フォーマットで置きます。イベントデータの構造については、[ここ](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19)を参照してください。夜莺とネットワークが互通可能なマシン（例えば、その IP が 10.1.2.3 であると仮定）を探し、そこで nc を使用してポートを立ち上げることができます。例えば、`nc -k -l 4321` です。これで、`http://10.1.2.3:4321` をコールバックアドレスに設定し、アラートルールを作成し、トリガーが発生すると、夜莺がこのアドレスにコールバックします。すると、nc コマンドの出力に夜莺がコールバックしてきた詳細なデータフォーマットを見ることができます。",
+-    title: "コールバックアドレス",
+-    enable: "有効",
+-    note: "備考",
+-    url: "URL",
+-    timeout: "タイムアウト (単位: s)",
+-    basic_auth_user: "ユーザー名 (Basic Auth)",
+-    basic_auth_password: "パスワード (Basic Auth)",
+-    skip_verify: "SSL 検証をスキップ",
+-    add: "追加",
+-    help: "\n      すべての夜莺アラートイベントを別のプラットフォームに転送する場合は、ここでのグローバルコールバックアドレスを使用して実現できます。\n      <br />\n      <br />\n      通常、監視システムはデータの収集、保存、分析、アラートイベントの生成に集中し、アラートイベントの後の分配、降噪、認領、昇格、シフト、協力は、別の製品が解決します。このような製品は、イベント OnCall 類の製品と呼ばれ、OnCall 製品は SRE 理念を実践する会社で広く適用されています。\n      <br />\n      <br />\n      OnCall 製品は、Prometheus、Nightingale、Zabbix、ElastAlert、藍鲸、各種クラウド監視など、各種監視システムと接続できます。各監視システムは、WebHook の方法でアラートイベントを OnCall 中心にプッシュし、ユーザーは OnCall 中心で後の分配、降噪、処理を完了します。\n      <br />\n      <br />\n      OnCall 製品は、国外では最初に <a1>PagerDuty</a1> が、国内では最初に <a2>FlashDuty</a2> が推進されました。\n    ",
++      'コールバック機構、夜莺と他のシステムとの統合に使用されます。夜莺がアラートイベントを生成した後、各コールバックアドレスにプッシュします。夜莺がコールバックする際に使用する HTTP メソッドは POST です。HTTP リクエストボディにアラートイベントの内容を JSON フォーマットで置きます。イベントデータの構造については、[ここ](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19)を参照してください。夜莺とネットワークが互通可能なマシン（例えば、その IP が 10.1.2.3 であると仮定）を探し、そこで nc を使用してポートを立ち上げることができます。例えば、`nc -k -l 4321` です。これで、`http://10.1.2.3:4321` をコールバックアドレスに設定し、アラートルールを作成し、トリガーが発生すると、夜莺がこのアドレスにコールバックします。すると、nc コマンドの出力に夜莺がコールバックしてきた詳細なデータフォーマットを見ることができます。',
++    title: 'コールバックアドレス',
++    enable: '有効',
++    note: '備考',
++    url: 'URL',
++    timeout: 'タイムアウト (単位: s)',
++    basic_auth_user: 'ユーザー名 (Basic Auth)',
++    basic_auth_password: 'パスワード (Basic Auth)',
++    skip_verify: 'SSL 検証をスキップ',
++    add: '追加',
+   },
+   script: {
+-    title: "通知スクリプト",
+-    enable: "有効",
+-    timeout: "タイムアウト (単位: s)",
+-    type: ["スクリプトを使用", "パスを使用"],
+-    path: "ファイルパス",
+-    content: "スクリプト内容",
++    title: '通知スクリプト',
++    enable: '有効',
++    timeout: 'タイムアウト (単位: s)',
++    type: ['スクリプトを使用', 'パスを使用'],
++    path: 'ファイルパス',
++    content: 'スクリプト内容',
+   },
+   channels: {
+-    title: "通知メディア",
+-    name: "名前",
+-    ident: "識別子",
+-    ident_msg1:
+-      "識別子は、文字、数字、下線、ハイフンのみを含めることができます",
+-    ident_msg2: "識別子は既に存在します",
+-    hide: "非表示",
+-    add: "追加",
+-    add_title: "通知メディアを追加",
+-    edit_title: "通知メディアを編集",
+-    enabled: "有効",
++    title: '通知メディア',
++    name: '名前',
++    ident: '識別子',
++    ident_msg1: '識別子は、文字、数字、下線、ハイフンのみを含めることができます',
++    ident_msg2: '識別子は既に存在します',
++    hide: '非表示',
++    add: '追加',
++    add_title: '通知メディアを追加',
++    edit_title: '通知メディアを編集',
++    enabled: '有効',
+   },
+   contacts: {
+-    title: "連絡先",
+-    add_title: "連絡先を追加",
+-    edit_title: "連絡先を編集",
++    title: '連絡先',
++    add_title: '連絡先を追加',
++    edit_title: '連絡先を編集',
+   },
+   smtp: {
+-    title: "SMTP 設定",
+-    testMessage: "テストメールを送信しました。受信してください",
++    title: 'SMTP 設定',
++    testMessage: 'テストメールを送信しました。受信してください',
+   },
+   ibex: {
+-    title: "自愈設定",
++    title: '自愈設定',
+   },
+ };
+ 
+diff --git a/src/pages/help/NotificationSettings/locale/ko_KR.ts b/src/pages/help/NotificationSettings/locale/ko_KR.ts
+index dfb238c..fa248cb 100644
+--- a/src/pages/help/NotificationSettings/locale/ko_KR.ts
++++ b/src/pages/help/NotificationSettings/locale/ko_KR.ts
+@@ -1,54 +1,51 @@
+ const ko_KR = {
+-  "title": "통지 설정",
+-  "disabled": "사용 중지",
+-  "webhooks": {
+-    "help_content": "콜백은 Nightingale과 다른 시스템을 잇는 방법입니다. Nightingale이 알림 이벤트를 만들면 각 콜백 주소로 보내므로, HTTP API를 직접 만들어 여기에 등록하면 알림 이벤트를 받아 자동화하거나 맞춤 로직을 실행할 수 있습니다. 콜백은 HTTP POST 메서드를 쓰며 이벤트 내용을 JSON 형식으로 요청 본문에 담습니다. 데이터 구조는 [여기](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19)를 보세요. 시험해 보려면 Nightingale과 네트워크가 통하는 머신을 하나 준비하고, 예를 들어 IP가 10.1.2.3이라면 그 위에서 `nc -k -l 4321`처럼 nc로 4321 포트를 열어 두세요. 그런 다음 `http://10.1.2.3:4321`을 콜백 주소로 등록하고 알림 규칙을 하나 만들면, 알림이 발생하는 순간 Nightingale이 그 주소를 호출하므로 nc 명령의 출력에서 자세한 데이터 형식을 볼 수 있습니다.",
+-    "title": "콜백 주소",
+-    "enable": "사용",
+-    "note": "메모",
+-    "url": "URL",
+-    "timeout": "제한 시간 (초)",
+-    "basic_auth_user": "사용자 이름 (Basic Auth)",
+-    "basic_auth_password": "비밀번호 (Basic Auth)",
+-    "skip_verify": "SSL 검증 건너뛰기",
+-    "add": "추가",
+-    "help": "\n      Nightingale의 알림 이벤트를 전부 다른 플랫폼으로 넘겨 처리하고 싶다면 여기의 전역 콜백 주소를 쓰면 됩니다.\n      <br />\n      <br />\n      보통 모니터링 시스템은 데이터 수집·저장·분석과 알림 이벤트 생성에 집중하고, 이벤트의 배분, 잡음 줄이기, 담당 지정, 에스컬레이션, 당직 편성, 협업은 별도 제품이 맡습니다. 이런 제품을 OnCall 제품이라 부르며 SRE를 실천하는 회사에서 널리 씁니다.\n      <br />\n      <br />\n      OnCall 제품은 대개 Prometheus, Nightingale, Zabbix, ElastAlert, BlueKing, 각종 클라우드 모니터링 등 여러 모니터링 시스템과 연동됩니다. 각 시스템이 웹훅으로 알림 이벤트를 OnCall 센터에 보내면 사용자는 그곳에서 배분과 잡음 줄이기, 처리를 이어 갑니다.\n      <br />\n      <br />\n      해외에서는 <a1>PagerDuty</a1>, 중국에서는 <a2>FlashDuty</a2>가 대표적입니다.\n    "
++  title: '통지 설정',
++  disabled: '사용 중지',
++  webhooks: {
++    help_content:
++      '콜백은 Nightingale과 다른 시스템을 잇는 방법입니다. Nightingale이 알림 이벤트를 만들면 각 콜백 주소로 보내므로, HTTP API를 직접 만들어 여기에 등록하면 알림 이벤트를 받아 자동화하거나 맞춤 로직을 실행할 수 있습니다. 콜백은 HTTP POST 메서드를 쓰며 이벤트 내용을 JSON 형식으로 요청 본문에 담습니다. 데이터 구조는 [여기](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19)를 보세요. 시험해 보려면 Nightingale과 네트워크가 통하는 머신을 하나 준비하고, 예를 들어 IP가 10.1.2.3이라면 그 위에서 `nc -k -l 4321`처럼 nc로 4321 포트를 열어 두세요. 그런 다음 `http://10.1.2.3:4321`을 콜백 주소로 등록하고 알림 규칙을 하나 만들면, 알림이 발생하는 순간 Nightingale이 그 주소를 호출하므로 nc 명령의 출력에서 자세한 데이터 형식을 볼 수 있습니다.',
++    title: '콜백 주소',
++    enable: '사용',
++    note: '메모',
++    url: 'URL',
++    timeout: '제한 시간 (초)',
++    basic_auth_user: '사용자 이름 (Basic Auth)',
++    basic_auth_password: '비밀번호 (Basic Auth)',
++    skip_verify: 'SSL 검증 건너뛰기',
++    add: '추가',
+   },
+-  "script": {
+-    "title": "통지 스크립트",
+-    "enable": "사용",
+-    "timeout": "제한 시간 (초)",
+-    "type": [
+-      "스크립트 사용",
+-      "파일 경로 사용"
+-    ],
+-    "path": "파일 경로",
+-    "content": "스크립트 내용"
++  script: {
++    title: '통지 스크립트',
++    enable: '사용',
++    timeout: '제한 시간 (초)',
++    type: ['스크립트 사용', '파일 경로 사용'],
++    path: '파일 경로',
++    content: '스크립트 내용',
+   },
+-  "channels": {
+-    "title": "통지 매체",
+-    "name": "이름",
+-    "ident": "식별자",
+-    "ident_msg1": "식별자에는 영문자, 숫자, 밑줄, 하이픈만 쓸 수 있습니다",
+-    "ident_msg2": "이미 있는 식별자입니다",
+-    "hide": "숨기기",
+-    "add": "추가",
+-    "add_title": "통지 매체 추가",
+-    "edit_title": "통지 매체 수정",
+-    "enabled": "사용"
++  channels: {
++    title: '통지 매체',
++    name: '이름',
++    ident: '식별자',
++    ident_msg1: '식별자에는 영문자, 숫자, 밑줄, 하이픈만 쓸 수 있습니다',
++    ident_msg2: '이미 있는 식별자입니다',
++    hide: '숨기기',
++    add: '추가',
++    add_title: '통지 매체 추가',
++    edit_title: '통지 매체 수정',
++    enabled: '사용',
+   },
+-  "contacts": {
+-    "title": "연락 수단",
+-    "add_title": "연락 수단 추가",
+-    "edit_title": "연락 수단 수정"
++  contacts: {
++    title: '연락 수단',
++    add_title: '연락 수단 추가',
++    edit_title: '연락 수단 수정',
+   },
+-  "smtp": {
+-    "title": "SMTP 설정",
+-    "testMessage": "테스트 메일을 보냈습니다. 확인하세요"
++  smtp: {
++    title: 'SMTP 설정',
++    testMessage: '테스트 메일을 보냈습니다. 확인하세요',
++  },
++  ibex: {
++    title: '자동 복구 설정',
+   },
+-  "ibex": {
+-    "title": "자동 복구 설정"
+-  }
+ };
+ 
+ export default ko_KR;
+diff --git a/src/pages/help/NotificationSettings/locale/pt_BR.ts b/src/pages/help/NotificationSettings/locale/pt_BR.ts
+index a42abc0..fde3b72 100644
+--- a/src/pages/help/NotificationSettings/locale/pt_BR.ts
++++ b/src/pages/help/NotificationSettings/locale/pt_BR.ts
+@@ -1,54 +1,51 @@
+ const pt_BR = {
+-  "title": "Configurações de notificação",
+-  "disabled": "Desativar",
+-  "webhooks": {
+-    "help_content": "Os callbacks integram o Nightingale a outros sistemas. Quando um evento de alerta é gerado, ele é enviado a cada URL de callback configurada; você pode desenvolver sua própria API HTTP, apontá-la aqui e implementar a lógica automatizada que quiser. O Nightingale chama esses endereços por POST, com o conteúdo do evento em JSON no corpo da requisição; a estrutura dos dados está descrita [aqui](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Para testar, use uma máquina que enxergue o Nightingale pela rede (digamos, 10.1.2.3) e abra uma porta com o nc, por exemplo `nc -k -l 4321`, que faz o nc escutar na porta 4321. Configure `http://10.1.2.3:4321` como URL de callback, crie uma regra de alerta e, ao dispará-la, o Nightingale chamará esse endereço e você verá na saída do nc o formato exato dos dados enviados.",
+-    "title": "URL de callback",
+-    "enable": "Ativar",
+-    "note": "Observação",
+-    "url": "URL",
+-    "timeout": "Tempo limite (s)",
+-    "basic_auth_user": "Usuário (Basic Auth)",
+-    "basic_auth_password": "Senha (Basic Auth)",
+-    "skip_verify": "Ignorar verificação SSL",
+-    "add": "Adicionar",
+-    "help": "\n      Para encaminhar todos os eventos de alerta do Nightingale a outra plataforma, use a URL de callback global abaixo.\n      <br />\n      <br />\n      Em geral, um sistema de monitoramento cuida da coleta, do armazenamento, da análise e da geração dos eventos, enquanto a distribuição, a redução de ruído, o aceite, o escalonamento, a escala de plantão e a colaboração ficam a cargo de um produto à parte, do tipo OnCall — amplamente adotado por empresas que praticam SRE.\n      <br />\n      <br />\n      Produtos de OnCall costumam integrar-se a diversos sistemas de monitoramento, como Prometheus, Nightingale, Zabbix, ElastAlert, BlueKing e os monitoramentos das nuvens públicas. Cada um deles envia os eventos ao centro de OnCall por webhook, e é lá que a distribuição, a redução de ruído e o tratamento acontecem.\n      <br />\n      <br />\n      Entre os produtos de OnCall, destacamos o <a1>PagerDuty</a1> no exterior e o <a2>FlashDuty</a2> na China.\n    "
++  title: 'Configurações de notificação',
++  disabled: 'Desativar',
++  webhooks: {
++    help_content:
++      'Os callbacks integram o Nightingale a outros sistemas. Quando um evento de alerta é gerado, ele é enviado a cada URL de callback configurada; você pode desenvolver sua própria API HTTP, apontá-la aqui e implementar a lógica automatizada que quiser. O Nightingale chama esses endereços por POST, com o conteúdo do evento em JSON no corpo da requisição; a estrutura dos dados está descrita [aqui](https://github.com/ccfos/nightingale/blob/main/models/alert_cur_event.go#L19). Para testar, use uma máquina que enxergue o Nightingale pela rede (digamos, 10.1.2.3) e abra uma porta com o nc, por exemplo `nc -k -l 4321`, que faz o nc escutar na porta 4321. Configure `http://10.1.2.3:4321` como URL de callback, crie uma regra de alerta e, ao dispará-la, o Nightingale chamará esse endereço e você verá na saída do nc o formato exato dos dados enviados.',
++    title: 'URL de callback',
++    enable: 'Ativar',
++    note: 'Observação',
++    url: 'URL',
++    timeout: 'Tempo limite (s)',
++    basic_auth_user: 'Usuário (Basic Auth)',
++    basic_auth_password: 'Senha (Basic Auth)',
++    skip_verify: 'Ignorar verificação SSL',
++    add: 'Adicionar',
+   },
+-  "script": {
+-    "title": "Script de notificação",
+-    "enable": "Ativar",
+-    "timeout": "Tempo limite (s)",
+-    "type": [
+-      "Usar script",
+-      "Usar caminho"
+-    ],
+-    "path": "Caminho do arquivo",
+-    "content": "Conteúdo do script"
++  script: {
++    title: 'Script de notificação',
++    enable: 'Ativar',
++    timeout: 'Tempo limite (s)',
++    type: ['Usar script', 'Usar caminho'],
++    path: 'Caminho do arquivo',
++    content: 'Conteúdo do script',
+   },
+-  "channels": {
+-    "title": "Meios de notificação",
+-    "name": "Nome",
+-    "ident": "Identificador",
+-    "ident_msg1": "O identificador só pode conter letras, números, sublinhados e hifens",
+-    "ident_msg2": "Este identificador já existe",
+-    "hide": "Ocultar",
+-    "add": "Adicionar",
+-    "add_title": "Adicionar meio de notificação",
+-    "edit_title": "Editar meio de notificação",
+-    "enabled": "Ativar"
++  channels: {
++    title: 'Meios de notificação',
++    name: 'Nome',
++    ident: 'Identificador',
++    ident_msg1: 'O identificador só pode conter letras, números, sublinhados e hifens',
++    ident_msg2: 'Este identificador já existe',
++    hide: 'Ocultar',
++    add: 'Adicionar',
++    add_title: 'Adicionar meio de notificação',
++    edit_title: 'Editar meio de notificação',
++    enabled: 'Ativar',
+   },
+-  "contacts": {
+-    "title": "Contato",
+-    "add_title": "Adicionar contato",
+-    "edit_title": "Editar contato"
++  contacts: {
++    title: 'Contato',
++    add_title: 'Adicionar contato',
++    edit_title: 'Editar contato',
+   },
+-  "smtp": {
+-    "title": "Configuração SMTP",
+-    "testMessage": "E-mail de teste enviado; verifique sua caixa de entrada"
++  smtp: {
++    title: 'Configuração SMTP',
++    testMessage: 'E-mail de teste enviado; verifique sua caixa de entrada',
++  },
++  ibex: {
++    title: 'Configuração de autorrecuperação',
+   },
+-  "ibex": {
+-    "title": "Configuração de autorrecuperação"
+-  }
+ };
+ 
+ export default pt_BR;
+diff --git a/src/pages/help/NotificationSettings/locale/ru_RU.ts b/src/pages/help/NotificationSettings/locale/ru_RU.ts
+index 3c99c79..4d6afda 100644
+--- a/src/pages/help/NotificationSettings/locale/ru_RU.ts
++++ b/src/pages/help/NotificationSettings/locale/ru_RU.ts
+@@ -13,7 +13,6 @@ const ru_RU = {
+     basic_auth_password: 'Пароль (Basic Auth)',
+     skip_verify: 'Пропустить проверку SSL',
+     add: 'Добавить',
+-    help: '\n      Если вы хотите пересылать все события оповещений Nightingale на другую платформу для обработки, вы можете использовать глобальный адрес обратного вызова здесь.\n      <br />\n      <br />\n      Обычно система мониторинга фокусируется на сборе данных, хранении, анализе и генерации событий оповещений. Для последующего распределения событий, шумоподавления, назначения, эскалации, составления расписаний и координации обычно используются отдельные продукты, известные как продукты для управления инцидентами (OnCall). Продукты OnCall широко используются в компаниях, практикующих принципы SRE.\n      <br />\n      <br />\n      Продукты OnCall обычно могут интегрироваться с различными системами мониторинга, такими как Prometheus, Nightingale, Zabbix, ElastAlert, Blueking, различные облачные системы мониторинга. Эти системы мониторинга отправляют события оповещений в центр OnCall через WebHook, где пользователи могут выполнять последующее распределение, шумоподавление и обработку.\n      <br />\n      <br />\n      Среди продуктов OnCall за рубежом лидирует <a1>PagerDuty</a1>, а в Китае - <a2>FlashDuty</a2>.\n    ',
+   },
+   script: {
+     title: 'Скрипт уведомлений',
+diff --git a/src/pages/help/NotificationSettings/locale/zh_CN.ts b/src/pages/help/NotificationSettings/locale/zh_CN.ts
+index f0f57e3..0d64cff 100644
+--- a/src/pages/help/NotificationSettings/locale/zh_CN.ts
++++ b/src/pages/help/NotificationSettings/locale/zh_CN.ts
+@@ -13,18 +13,6 @@ const zh_CN = {
+     basic_auth_password: '密码 (Basic Auth)',
+     skip_verify: '跳过 SSL 验证',
+     add: '添加',
+-    help: `
+-      如果您想把夜莺告警事件全部转发到另一个平台处理，可以通过这里的全局回调地址来实现。
+-      <br />
+-      <br />
+-      通常来讲，监控系统专注在数据采集、存储、分析、告警事件生成，对于事件的后续分发、降噪、认领、升级、排班、协同，通常由单独的产品来解决，这类产品统一称为事件 OnCall 类产品，OnCall 产品被广泛应用在践行 SRE 理念的公司。
+-      <br />
+-      <br />
+-      OnCall 产品通常可以对接各类监控系统，比如 Prometheus、Nightingale、Zabbix、ElastAlert、蓝鲸、各类云监控，各个监控系统通过 WebHook 的方式把告警事件推给 OnCall 中心，用户在 OnCall 中心完成后续的分发、降噪、处理。
+-      <br />
+-      <br />
+-      OnCall 产品国外首推 <a1>PagerDuty</a1>，国内首推 <a2>FlashDuty</a2>，大家可以免费注册试用。
+-    `,
+   },
+   script: {
+     title: '通知脚本',
+diff --git a/src/pages/help/NotificationSettings/locale/zh_HK.ts b/src/pages/help/NotificationSettings/locale/zh_HK.ts
+index 43eff9e..04fd793 100644
+--- a/src/pages/help/NotificationSettings/locale/zh_HK.ts
++++ b/src/pages/help/NotificationSettings/locale/zh_HK.ts
+@@ -13,18 +13,6 @@ const zh_HK = {
+     basic_auth_password: '密碼 (Basic Auth)',
+     skip_verify: '跳過 SSL 驗證',
+     add: '新增',
+-    help: `
+-      如果您想把夜鶯警告事件全部轉發到另一個平台處理，可以透過這裡的全域回呼位址來實現。
+-      <br />
+-      <br />
+-      通常來講，監控系統專注在資料收集、儲存、分析、警告事件生成，對於事件的後續分發、降噪、認領、升級、排班、協同，通常由單獨的產品來解決，這類產品統一稱為事件OnCall 類產品，OnCall 產品被廣泛應用於實踐SRE 理念的公司。
+-      <br />
+-      <br />
+-      OnCall 產品通常可以對接各類監控系統，例如Prometheus、Nightingale、Zabbix、ElastAlert、藍鯨、各類雲監控，各個監控系統透過WebHook 的方式把告警事件推給OnCall 中心，用戶在OnCall 中心完成後續的分發、降噪、處理。
+-      <br />
+-      <br />
+-      OnCall 產品國外首推 <a1>PagerDuty</a1>，國內首推 <a2>FlashDuty</a2>，大家可以免費註冊試用。
+-    `,
+   },
+   script: {
+     title: '通知腳本',
+diff --git a/src/pages/landing/index.tsx b/src/pages/landing/index.tsx
+index b6b7cfa..b01ab3a 100644
+--- a/src/pages/landing/index.tsx
++++ b/src/pages/landing/index.tsx
+@@ -1,377 +1,56 @@
+ import React, { useCallback } from 'react';
+ import { useTranslation } from 'react-i18next';
+-import { useHistory } from 'react-router-dom';
++import { Link } from 'react-router-dom';
+ import { ArrowRightOutlined } from '@ant-design/icons';
++import { BookOpenText, PlugZap, BarChart3, Bell, Sparkles, type LucideIcon } from 'lucide-react';
+ import classNames from 'classnames';
+-import {
+-  Activity,
+-  BarChart3,
+-  Bell,
+-  BookOpenText,
+-  Boxes,
+-  Bot,
+-  Cloud,
+-  Container,
+-  Cpu,
+-  Database,
+-  FileText,
+-  Flame,
+-  HardDrive,
+-  History,
+-  Layers,
+-  MessageSquare,
+-  Network,
+-  PawPrint,
+-  PlugZap,
+-  Server,
+-  Smartphone,
+-  Sparkles,
+-  Star,
+-  Users as UsersIcon,
+-  UsersRound,
+-  Waypoints,
+-  LayoutPanelLeft,
+-  Monitor,
+-  TriangleAlert,
+-  type LucideIcon,
+-} from 'lucide-react';
+ import PageLayout from '@/components/pageLayout';
+ import DocumentDrawer from '@/components/DocumentDrawer';
+-import { IS_PLUS } from '@/utils/constant';
+ import { useAiChatContext } from '@/components/AiChatNG';
+ import { buildPageFrom, getRecommendByUrl } from '@/components/AiChatNG/recommend';
+-import {
+-  DOC_LINKS,
+-  landingAiAssistant,
+-  landingCollectionProduct,
+-  landingFootnotes,
+-  landingHero,
+-  landingInfrastructureCategories,
+-  landingIntegrationCatalog,
+-  landingIntegrationProducts,
+-  landingNotificationCards,
+-  landingObservabilityProducts,
+-  landingQuickStartCards,
+-  landingScenarioProducts,
+-} from './landing.data';
++import { DOC_LINKS, landingShortcuts, landingQuickStartCards } from './landing.data';
+ import OnboardingChecklist from './OnboardingChecklist';
+ import './style.less';
++import './home.less';
+ 
+-const scenarioIcons: LucideIcon[] = [UsersIcon, Flame, History, Sparkles];
+-const notificationIcons: LucideIcon[] = [Bell, FileText, MessageSquare, UsersRound];
+-const infrastructureIcons: LucideIcon[] = [Layers, Server, PlugZap, Smartphone, Cloud, HardDrive, Container, Cpu, Network];
+ const quickStartIcons: LucideIcon[] = [PlugZap, BarChart3, Bell, Sparkles];
+ const quickStartIconClasses = ['bg-violet-500/15 text-violet-500', 'bg-blue-500/15 text-blue-500', 'bg-amber-500/15 text-amber-500', 'bg-emerald-500/15 text-emerald-500'];
+-const aiCapabilityIcons: LucideIcon[] = [Sparkles, Activity, Boxes, BookOpenText];
+-
+-function isInternalUrl(url?: string): boolean {
+-  if (!url) return false;
+-  return url.startsWith('/') && !url.startsWith('//');
+-}
+-
+-interface LinkProps {
+-  href?: string;
+-  target?: '_blank';
+-  rel?: string;
+-  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+-}
+-
+-function makeLinkProps(url: string | undefined, history: ReturnType<typeof useHistory>, onAction?: () => void): LinkProps {
+-  if (onAction) {
+-    return {
+-      href: '#',
+-      onClick: (e) => {
+-        e.preventDefault();
+-        onAction();
+-      },
+-    };
+-  }
+-  if (!url) {
+-    return {
+-      href: '#',
+-      onClick: (e) => {
+-        e.preventDefault();
+-      },
+-    };
+-  }
+-  if (isInternalUrl(url)) {
+-    return {
+-      href: url,
+-      onClick: (e) => {
+-        e.preventDefault();
+-        history.push(url);
+-      },
+-    };
+-  }
+-  return {
+-    href: url,
+-    target: '_blank',
+-    rel: 'noopener noreferrer',
+-  };
+-}
+ 
+ export default function Landing() {
+   const { t, i18n } = useTranslation('n9e-landing');
+-  const history = useHistory();
+   const { openAiChat } = useAiChatContext();
+-
+   const handleAskAi = useCallback(
+     (prefill?: string) => {
+       const recommend = getRecommendByUrl('/landing', i18n.language);
+-      openAiChat({
+-        queryPageFrom: buildPageFrom({ url: '/landing' }),
+-        promptList: prefill ? [prefill] : recommend?.promptList,
+-      });
++      openAiChat({ queryPageFrom: buildPageFrom({ url: '/landing' }), promptList: prefill ? [prefill] : recommend?.promptList });
+     },
+     [openAiChat, i18n.language],
+   );
+-
+-  // 快速上手区的文档：在右侧抽屉内嵌打开，不跳新标签页
+   const handleOpenDoc = useCallback(
+     (url: string, title: string) => {
+-      DocumentDrawer({
+-        language: i18n.language,
+-        title,
+-        type: 'iframe',
+-        documentPath: url,
+-      });
++      DocumentDrawer({ language: i18n.language, title, type: 'iframe', documentPath: url });
+     },
+     [i18n.language],
+   );
+ 
+   return (
+     <PageLayout title={t('pageTitle')}>
+-      <div className='n9e-landing-page best-looking-scroll'>
++      <div className='n9e-landing-page n9e-home best-looking-scroll'>
+         <div className='n9e-landing-surface'>
+-          {/* Section 1 · Hero */}
+-          <section className='n9e-landing-hero'>
+-            <div className='n9e-landing-hero-bg' aria-hidden>
+-              <div className='n9e-landing-hero-bg-base' />
+-              <img className='n9e-landing-hero-bg-gradient n9e-landing-hero-bg-gradient-light' src={landingHero.lightGradientUrl} alt='' />
+-              <img className='n9e-landing-hero-bg-gradient n9e-landing-hero-bg-gradient-dark' src={landingHero.darkGradientUrl} alt='' />
+-              <div className='n9e-landing-hero-bg-tint' />
+-            </div>
+-            <div className='n9e-landing-hero-copy'>
+-              <div className='n9e-landing-badge'>
+-                <span className='n9e-landing-badge-dot' />
+-                <span>{t('hero.badge')}</span>
+-              </div>
+-              <div className='n9e-landing-hero-title'>
+-                <div className='n9e-landing-hero-title-main'>{landingHero.title}</div>
+-                <div className='n9e-landing-hero-title-highlight'>{t('hero.highlight')}</div>
+-              </div>
+-              <div className='n9e-landing-hero-description'>{t('hero.description')}</div>
+-              <div className='n9e-landing-hero-actions'>
+-                <a className='n9e-landing-hero-btn n9e-landing-hero-btn-primary' href={landingHero.primaryAction.url} target='_blank' rel='noopener noreferrer'>
+-                  <BookOpenText className='n9e-landing-hero-btn-icon' strokeWidth={1.9} />
+-                  <span>{t('hero.primaryAction')}</span>
+-                </a>
+-                <button className='n9e-landing-hero-btn n9e-landing-hero-btn-secondary' type='button' onClick={() => handleAskAi()}>
+-                  <Sparkles className='n9e-landing-hero-btn-icon n9e-landing-ai-breath-icon' strokeWidth={1.9} />
+-                  <span>{t('hero.secondaryAction')}</span>
+-                </button>
+-                <a className='n9e-landing-hero-btn n9e-landing-hero-btn-ghost' href={DOC_LINKS.github} target='_blank' rel='noopener noreferrer'>
+-                  <Star className='n9e-landing-hero-btn-icon' strokeWidth={1.9} />
+-                  <span>GitHub</span>
+-                </a>
+-              </div>
+-            </div>
+-            <div className='n9e-landing-hero-visual'>
+-              <div className='n9e-landing-hero-window'>
+-                <div className='n9e-landing-hero-window-bar'>
+-                  <span className='n9e-landing-hero-window-dot' />
+-                  <span className='n9e-landing-hero-window-dot' />
+-                  <span className='n9e-landing-hero-window-dot' />
+-                </div>
+-                <img className='n9e-landing-hero-screenshot n9e-landing-hero-screenshot-light' src={landingHero.heroScreenshot} alt='' />
+-                <img className='n9e-landing-hero-screenshot n9e-landing-hero-screenshot-dark' src={landingHero.heroScreenshotDark} alt='' />
+-              </div>
++          <section aria-labelledby='n9e-home-shortcuts'>
++            <h3 id='n9e-home-shortcuts' className='n9e-landing-guide-title'>
++              {t('shortcuts')}
++            </h3>
++            <div className='n9e-home-shortcuts'>
++              {landingShortcuts.map((item) => (
++                <Link key={item.url} to={item.url} className='n9e-home-shortcut'>
++                  <span>{t(item.titleKey)}</span>
++                  <ArrowRightOutlined />
++                </Link>
++              ))}
+             </div>
+           </section>
+-
+-          {/* Section 1.5 · 新手任务清单（仅开源版、且仍有未完成步骤时展示） */}
+-          {/* 专业版同样展示：/landing 路由本身已是 !IS_ENT，这里跟着放开即可 */}
+           <OnboardingChecklist />
+-
+-          {/* Section header for the matrix */}
+-          <div className='n9e-landing-header'>
+-            <div className='n9e-landing-kicker'>{t('matrix.headerKicker')}</div>
+-            <div className='n9e-landing-subtitle'>{t('matrix.headerSubtitle')}</div>
+-          </div>
+-
+-          {/* Section 2 · 产品矩阵 — nested tinted shell containers wrap white sub-panels */}
+-          <div className='n9e-landing-matrix'>
+-            {/* Left tinted shell — violet wash holds scenario + observability panels */}
+-            <div className='n9e-landing-matrix-main-shell'>
+-              <section className='n9e-landing-panel n9e-landing-panel-violet n9e-landing-panel-scenario'>
+-                <div className='n9e-landing-panel-tag'>
+-                  <TriangleAlert className='n9e-landing-panel-tag-icon' strokeWidth={1.9} />
+-                  <span>{t('matrix.scenarioTag')}</span>
+-                </div>
+-                <div className='n9e-landing-card-grid'>
+-                  {landingScenarioProducts.map((item, index) => {
+-                    const Icon = scenarioIcons[index] || Sparkles;
+-                    const onAction = item.action === 'openAiChat' ? () => handleAskAi() : undefined;
+-                    const linkProps = makeLinkProps(item.url, history, onAction);
+-                    return (
+-                      <a {...linkProps} className='n9e-landing-feature-card' key={item.titleKey}>
+-                        <span className='n9e-landing-feature-icon'>
+-                          <Icon strokeWidth={1.8} />
+-                        </span>
+-                        <div className='n9e-landing-feature-title'>{t(item.titleKey)}</div>
+-                        <div className='n9e-landing-feature-description'>{t(item.descriptionKey)}</div>
+-                      </a>
+-                    );
+-                  })}
+-                </div>
+-                <div className='n9e-landing-inline-notes'>
+-                  {landingFootnotes.scenario.map((key, index) => (
+-                    <React.Fragment key={key}>
+-                      {index > 0 && <span className='n9e-landing-note-divider'>|</span>}
+-                      <span>{t(key)}</span>
+-                    </React.Fragment>
+-                  ))}
+-                </div>
+-              </section>
+-
+-              <section className='n9e-landing-panel n9e-landing-panel-violet n9e-landing-panel-observability'>
+-                <div className='n9e-landing-panel-tag'>
+-                  <Monitor className='n9e-landing-panel-tag-icon' strokeWidth={1.9} />
+-                  <span>{t('matrix.observabilityTag')}</span>
+-                </div>
+-                <div className='n9e-landing-pill-grid'>
+-                  {landingObservabilityProducts.map((item) => {
+-                    const linkProps = makeLinkProps(item.url, history);
+-                    return (
+-                      <a {...linkProps} className='n9e-landing-pill' key={item.titleKey}>
+-                        {t(item.titleKey)}
+-                      </a>
+-                    );
+-                  })}
+-                </div>
+-                <div className='n9e-landing-caption'>{t(landingFootnotes.observability)}</div>
+-              </section>
+-            </div>
+-
+-            {/* Right tinted shell — pink wash, holds 4 notification cards stacked */}
+-            <div className='n9e-landing-matrix-duty-shell'>
+-              <section className='n9e-landing-panel n9e-landing-panel-pink n9e-landing-panel-duty'>
+-                <div className='n9e-landing-panel-tag'>
+-                  <Bell className='n9e-landing-panel-tag-icon' strokeWidth={1.9} />
+-                  <span>{t('matrix.notificationTag')}</span>
+-                </div>
+-                <div className='n9e-landing-stack n9e-landing-stack-duty'>
+-                  {landingNotificationCards.map((item, index) => {
+-                    const Icon = notificationIcons[index] || Bell;
+-                    const linkProps = makeLinkProps(item.url, history);
+-                    return (
+-                      <a {...linkProps} className='n9e-landing-duty-card' key={item.titleKey}>
+-                        <span className='n9e-landing-duty-icon-slot'>
+-                          <Icon className='n9e-landing-duty-icon' strokeWidth={1.9} />
+-                        </span>
+-                        <div className='n9e-landing-duty-text'>
+-                          <div className='n9e-landing-duty-title'>{t(item.titleKey)}</div>
+-                          <div className='n9e-landing-duty-description'>{t(item.descriptionKey)}</div>
+-                        </div>
+-                      </a>
+-                    );
+-                  })}
+-                </div>
+-                <div className='n9e-landing-inline-notes n9e-compact'>
+-                  {landingFootnotes.notification.map((key, index) => (
+-                    <React.Fragment key={key}>
+-                      {index > 0 && <span className='n9e-landing-note-divider'>|</span>}
+-                      <span>{t(key)}</span>
+-                    </React.Fragment>
+-                  ))}
+-                </div>
+-              </section>
+-            </div>
+-
+-            {/* Vertical arrow indicators between shells */}
+-            <div className='n9e-landing-matrix-arrow n9e-landing-matrix-arrow-ingest'>
+-              <span className='n9e-landing-matrix-arrow-bg' aria-hidden />
+-              <div className='n9e-landing-matrix-arrow-label'>
+-                <span className='n9e-landing-matrix-arrow-up' aria-hidden />
+-                <span>{t('matrix.dataIngestArrow')}</span>
+-              </div>
+-            </div>
+-            <div className='n9e-landing-matrix-arrow n9e-landing-matrix-arrow-alert'>
+-              <span className='n9e-landing-matrix-arrow-bg' aria-hidden />
+-              <div className='n9e-landing-matrix-arrow-label'>
+-                <span className='n9e-landing-matrix-arrow-up' aria-hidden />
+-                <span>{t('matrix.alertEventArrow')}</span>
+-              </div>
+-            </div>
+-
+-            {/* Bottom tinted shell — blue wash, holds collection + integration + infrastructure */}
+-            <div className='n9e-landing-matrix-data-shell'>
+-              <div className='n9e-landing-data-grid'>
+-                <section className='n9e-landing-panel n9e-landing-panel-blue n9e-landing-panel-collection'>
+-                  <div className='n9e-landing-panel-tag'>
+-                    <Database className='n9e-landing-panel-tag-icon' strokeWidth={1.9} />
+-                    <span>{t('matrix.collectionTag')}</span>
+-                  </div>
+-                  <a href={landingCollectionProduct.url} target='_blank' rel='noopener noreferrer' className='n9e-landing-collector-card'>
+-                    <div className='n9e-landing-collector-badge'>
+-                      <PawPrint strokeWidth={1.8} />
+-                    </div>
+-                    <div className='n9e-landing-collector-text'>
+-                      <div className='n9e-landing-collector-title'>{landingCollectionProduct.title}</div>
+-                      <div className='n9e-landing-collector-description'>{t(landingCollectionProduct.descriptionKey)}</div>
+-                    </div>
+-                  </a>
+-                  <div className='n9e-landing-caption'>{t(landingCollectionProduct.footerKey)}</div>
+-                </section>
+-
+-                <section className='n9e-landing-panel n9e-landing-panel-blue n9e-landing-panel-integration'>
+-                  <div className='n9e-landing-panel-tag'>
+-                    <Waypoints className='n9e-landing-panel-tag-icon' strokeWidth={1.9} />
+-                    <span>{t('matrix.integrationTag')}</span>
+-                  </div>
+-                  <div className='n9e-landing-chip-grid'>
+-                    {landingIntegrationProducts.map((item) => {
+-                      const linkProps = makeLinkProps(item.url, history);
+-                      return (
+-                        <a {...linkProps} className='n9e-landing-integration-chip' key={item.label}>
+-                          <span className='n9e-landing-integration-chip-logo-wrap'>{item.iconUrl ? <img src={item.iconUrl} alt='' /> : null}</span>
+-                          <span className='n9e-landing-integration-chip-label'>{item.label}</span>
+-                        </a>
+-                      );
+-                    })}
+-                  </div>
+-                  <div className='n9e-landing-integration-footer'>
+-                    <span className='n9e-landing-caption'>{t(landingFootnotes.integration)}</span>
+-                    <a {...makeLinkProps(landingIntegrationCatalog.url, history)} className='n9e-landing-integration-browse'>
+-                      <span>{t(landingIntegrationCatalog.labelKey)}</span>
+-                      <ArrowRightOutlined className='n9e-landing-integration-browse-arrow' />
+-                    </a>
+-                  </div>
+-                </section>
+-              </div>
+-
+-              <section className='n9e-landing-panel n9e-landing-panel-blue n9e-landing-panel-infrastructure'>
+-                <div className='n9e-landing-panel-tag'>
+-                  <LayoutPanelLeft className='n9e-landing-panel-tag-icon' strokeWidth={1.9} />
+-                  <span>{t('matrix.infrastructureTag')}</span>
+-                </div>
+-                <div className='n9e-landing-infrastructure-grid'>
+-                  {landingInfrastructureCategories.map((item, index) => {
+-                    const Icon = infrastructureIcons[index] || Server;
+-                    return (
+-                      <article className='n9e-landing-infrastructure-item' key={item.titleKey}>
+-                        <span className='n9e-landing-icon n9e-landing-icon-blue'>
+-                          <Icon strokeWidth={1.8} />
+-                        </span>
+-                        <div>{t(item.titleKey)}</div>
+-                      </article>
+-                    );
+-                  })}
+-                </div>
+-              </section>
+-            </div>
+-          </div>
+-
+           {/* Section 3 · 快速上手 */}
+           <section className='n9e-landing-guide'>
+             <div className='n9e-landing-guide-header'>
+@@ -436,36 +115,6 @@ export default function Landing() {
+               })}
+             </div>
+           </section>
+-
+-          {/* Section 4 · AI 助手 callout */}
+-          <section className='n9e-landing-section'>
+-            <div className='n9e-landing-ai-callout'>
+-              <div className='n9e-landing-ai-callout-inner'>
+-                <div className='n9e-landing-ai-callout-icon'>
+-                  <Bot strokeWidth={1.8} />
+-                </div>
+-                <div className='n9e-landing-ai-callout-body'>
+-                  <h3 className='n9e-landing-ai-callout-title'>{t('aiAssistant.title')}</h3>
+-                  <p className='n9e-landing-ai-callout-description'>{t('aiAssistant.description')}</p>
+-                  <div className='n9e-landing-ai-capability-list'>
+-                    {landingAiAssistant.capabilities.map((cap, index) => {
+-                      const Icon = aiCapabilityIcons[index] || Sparkles;
+-                      return (
+-                        <span key={cap.titleKey} className='n9e-landing-ai-capability-tag'>
+-                          <Icon className='n9e-landing-ai-capability-icon' strokeWidth={1.9} />
+-                          {t(cap.titleKey)}
+-                        </span>
+-                      );
+-                    })}
+-                  </div>
+-                  <button type='button' className='n9e-landing-ai-callout-btn' onClick={() => handleAskAi()}>
+-                    <Sparkles className='n9e-landing-ai-callout-btn-icon n9e-landing-ai-breath-icon' strokeWidth={1.9} />
+-                    {t('aiAssistant.action')}
+-                  </button>
+-                </div>
+-              </div>
+-            </div>
+-          </section>
+         </div>
+       </div>
+     </PageLayout>
+diff --git a/src/pages/landing/landing.data.test.ts b/src/pages/landing/landing.data.test.ts
+index 1241c4d..c590f4a 100644
+--- a/src/pages/landing/landing.data.test.ts
++++ b/src/pages/landing/landing.data.test.ts
+@@ -1,80 +1,32 @@
+-import {
+-  landingScenarioProducts,
+-  landingObservabilityProducts,
+-  landingNotificationCards,
+-  landingIntegrationProducts,
+-  landingInfrastructureCategories,
+-  landingQuickStartCards,
+-  landingAiAssistant,
+-  landingHero,
+-  landingCollectionProduct,
+-  DOC_LINKS,
+-} from './landing.data';
+-
+-describe('landing.data', () => {
+-  it('hero 配置具备必要字段', () => {
+-    expect(landingHero.title).toBe('Nightingale');
+-    expect(landingHero.heroScreenshot).toMatch(/^\/image\//);
+-    expect(landingHero.primaryAction.url).toBe(DOC_LINKS.base);
+-  });
+-
+-  it('场景卡片为 4 张且 AI 卡通过 action 触发', () => {
+-    expect(landingScenarioProducts).toHaveLength(4);
+-    const aiCard = landingScenarioProducts.find((item) => item.action === 'openAiChat');
+-    expect(aiCard).toBeTruthy();
+-    landingScenarioProducts.forEach((item) => {
+-      expect(item.titleKey).toMatch(/^matrix\.scenario\./);
+-      expect(item.descriptionKey).toMatch(/^matrix\.scenario\./);
+-    });
+-  });
+-
+-  it('平台·统一观测全部为站内路由', () => {
+-    expect(landingObservabilityProducts.length).toBeGreaterThanOrEqual(7);
+-    landingObservabilityProducts.forEach((item) => {
+-      expect(item.url?.startsWith('/')).toBe(true);
++import { landingShortcuts, landingQuickStartCards, DOC_LINKS } from './landing.data';
++import zh_CN from './locale/zh_CN';
++import en_US from './locale/en_US';
++
++function lookup(locale: unknown, key: string): unknown {
++  return key.split('.').reduce((value: any, part) => value?.[part], locale);
++}
++
++describe('home navigation', () => {
++  it('uses distinct app-relative routes and translated labels for operational shortcuts', () => {
++    const routes = landingShortcuts.map((item) => item.url);
++    expect(new Set(routes).size).toBe(routes.length);
++    expect(routes).toEqual(expect.arrayContaining(['/targets', '/dashboards', '/alert-rules', '/notification-rules']));
++    landingShortcuts.forEach((item) => {
++      expect(item.url).toMatch(/^\/(?!\/)/);
++      expect(typeof lookup(zh_CN, item.titleKey)).toBe('string');
++      expect(typeof lookup(en_US, item.titleKey)).toBe('string');
+     });
+   });
+-
+-  it('通知矩阵 4 张卡片均有 i18n key 与站内路由', () => {
+-    expect(landingNotificationCards).toHaveLength(4);
+-    landingNotificationCards.forEach((item) => {
+-      expect(item.titleKey).toMatch(/^matrix\.notification\./);
+-      expect(item.descriptionKey).toMatch(/^matrix\.notification\./);
+-      expect(item.url?.startsWith('/')).toBe(true);
+-    });
+-  });
+-
+-  it('数据源集成 chip 不为空且都有 logo', () => {
+-    expect(landingIntegrationProducts).toHaveLength(10);
+-    landingIntegrationProducts.forEach((item) => {
+-      expect(item.label).toBeTruthy();
+-      expect(item.iconUrl).toMatch(/^\/image\/logos\//);
+-    });
+-  });
+-
+-  it('基础设施 9 个分类齐全', () => {
+-    expect(landingInfrastructureCategories).toHaveLength(9);
+-  });
+-
+-  it('快速上手 4 张卡片，每卡 2 个文档链接，均为 flashcat.cloud 的文档', () => {
+-    expect(landingQuickStartCards).toHaveLength(4);
++  it('keeps setup instructions linked to documentation', () => {
++    expect(new URL(DOC_LINKS.base).pathname).toBe('/docs');
+     landingQuickStartCards.forEach((card) => {
+       expect(card.links).toHaveLength(2);
+       card.links.forEach((link) => {
+-        const url = new URL(link.url || '');
++        const url = new URL(link.url);
+         expect(url.protocol).toBe('https:');
+-        expect(url.hostname).toBe('flashcat.cloud');
+-        expect(url.pathname).toMatch(/nightingale|categraf/);
++        expect(url.pathname).toMatch(/^\/docs\//);
++        expect(typeof lookup(zh_CN, link.labelKey)).toBe('string');
+       });
+     });
+   });
+-
+-  it('AI 助手能力列表非空', () => {
+-    expect(landingAiAssistant.capabilities.length).toBeGreaterThanOrEqual(3);
+-  });
+-
+-  it('采集卡片指向 Categraf 仓库', () => {
+-    expect(landingCollectionProduct.title).toBe('Categraf');
+-    expect(landingCollectionProduct.url).toBe(DOC_LINKS.categraf);
+-  });
+ });
+diff --git a/src/pages/landing/landing.data.ts b/src/pages/landing/landing.data.ts
+index d1ab01e..9dd1c20 100644
+--- a/src/pages/landing/landing.data.ts
++++ b/src/pages/landing/landing.data.ts
+@@ -1,143 +1,27 @@
+-export interface LandingCard {
+-  /** i18n key in `landing` namespace */
+-  titleKey: string;
+-  descriptionKey: string;
+-  /** 站内路由或外链；为空时点击不跳转 */
+-  url?: string;
+-  /** 用于触发特殊动作（如打开 AI 助手） */
+-  action?: 'openAiChat';
+-}
+-
+-export interface LandingChip {
+-  titleKey?: string;
+-  /** chip 显示名（不参与翻译） */
+-  label?: string;
+-  iconUrl?: string;
+-  url?: string;
+-}
+-
+-export interface LandingPill {
+-  titleKey: string;
+-  url?: string;
+-}
+-
+-export interface LandingGuideLink {
+-  labelKey: string;
+-  url?: string;
+-}
+-
+ export interface LandingGuideCard {
+   titleKey: string;
+   descriptionKey: string;
+-  links: LandingGuideLink[];
++  links: { labelKey: string; url: string }[];
+ }
+ 
+-const DOCS_BASE = 'https://n9e.github.io/';
+ const DOCS_V8_BASE = 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/';
++export const DOC_LINKS = { base: 'https://n9e.github.io/docs' };
+ 
+-export const DOC_LINKS = {
+-  base: DOCS_BASE,
+-  github: 'https://github.com/ccfos/nightingale',
+-  categraf: 'https://github.com/flashcatcloud/categraf',
+-};
+-
+-export const landingHero = {
+-  badgeKey: 'hero.badge',
+-  title: 'Nightingale',
+-  highlightKey: 'hero.highlight',
+-  descriptionKey: 'hero.description',
+-  primaryAction: {
+-    labelKey: 'hero.primaryAction',
+-    url: DOCS_BASE,
+-  },
+-  secondaryAction: {
+-    labelKey: 'hero.secondaryAction',
+-    action: 'openAiChat' as const,
+-  },
+-  heroScreenshot: '/image/landing/hero-dashboard.png',
+-  heroScreenshotDark: '/image/landing/hero-dashboard-dark.png',
+-  lightGradientUrl: '/image/landing/hero/light-gradient.svg',
+-  darkGradientUrl: '/image/landing/hero/dark-gradient.svg',
+-  windowDotsUrl: '/image/landing/hero/window-dots.svg',
+-};
+-
+-/** 场景 · 统一告警 — 4 张卡片 */
+-export const landingScenarioProducts: LandingCard[] = [
+-  { titleKey: 'matrix.scenario.businessGroups.title', descriptionKey: 'matrix.scenario.businessGroups.description', url: '/busi-groups' },
+-  { titleKey: 'matrix.scenario.alertGovernance.title', descriptionKey: 'matrix.scenario.alertGovernance.description', url: '/alert-rules' },
+-  { titleKey: 'matrix.scenario.eventHistory.title', descriptionKey: 'matrix.scenario.eventHistory.description', url: '/alert-his-events' },
+-  { titleKey: 'matrix.scenario.aiAssistant.title', descriptionKey: 'matrix.scenario.aiAssistant.description', action: 'openAiChat' },
+-];
+-
+-/** 平台 · 统一观测 — pill 列表 */
+-export const landingObservabilityProducts: LandingPill[] = [
++export const landingShortcuts = [
+   { titleKey: 'matrix.observability.dashboard', url: '/dashboards' },
+   { titleKey: 'matrix.observability.metricExplorer', url: '/metric/explorer' },
+   { titleKey: 'matrix.observability.logExplorer', url: '/log/explorer' },
++  { titleKey: 'matrix.observability.objectExplorer', url: '/targets' },
+   { titleKey: 'matrix.observability.alertRules', url: '/alert-rules' },
+   { titleKey: 'matrix.observability.alertMutes', url: '/alert-mutes' },
+   { titleKey: 'matrix.observability.alertSubscribes', url: '/alert-subscribes' },
+-  { titleKey: 'matrix.observability.objectExplorer', url: '/targets' },
+   { titleKey: 'matrix.observability.recordingRules', url: '/recording-rules' },
++  { titleKey: 'matrix.notification.rules.title', url: '/notification-rules' },
++  { titleKey: 'matrix.notification.templates.title', url: '/notification-templates' },
++  { titleKey: 'matrix.notification.channels.title', url: '/notification-channels' },
++  { titleKey: 'matrix.notification.users.title', url: '/users' },
+ ];
+ 
+-/** 右侧汇聚 — 通知矩阵 4 张卡片（替代 srm-fe 的"统一值班"，与场景卡片视觉一致：violet 圆形小图标 + 标题 + 副标题） */
+-export const landingNotificationCards: LandingCard[] = [
+-  { titleKey: 'matrix.notification.rules.title', descriptionKey: 'matrix.notification.rules.description', url: '/notification-rules' },
+-  { titleKey: 'matrix.notification.templates.title', descriptionKey: 'matrix.notification.templates.description', url: '/notification-templates' },
+-  { titleKey: 'matrix.notification.channels.title', descriptionKey: 'matrix.notification.channels.description', url: '/notification-channels' },
+-  { titleKey: 'matrix.notification.users.title', descriptionKey: 'matrix.notification.users.description', url: '/users' },
+-];
+-
+-/** 数据 · 统一采集 — Categraf 卡片 */
+-export const landingCollectionProduct = {
+-  title: 'Categraf',
+-  descriptionKey: 'matrix.collection.description',
+-  footerKey: 'matrix.collection.footer',
+-  iconUrl: '/image/logo.svg',
+-  url: DOC_LINKS.categraf,
+-};
+-
+-/** 数据 · 统一集成 — 数据源 chips */
+-export const landingIntegrationProducts: LandingChip[] = [
+-  { label: 'Prometheus', iconUrl: '/image/logos/prometheus.png', url: '/datasources' },
+-  { label: 'VictoriaMetrics', iconUrl: '/image/logos/victorialogs.png', url: '/datasources' },
+-  { label: 'Elasticsearch', iconUrl: '/image/logos/elasticsearch.png', url: '/datasources' },
+-  { label: 'ClickHouse', iconUrl: '/image/logos/ck.png', url: '/datasources' },
+-  { label: 'Loki', iconUrl: '/image/logos/loki.png', url: '/datasources' },
+-  { label: 'OpenSearch', iconUrl: '/image/logos/opensearch.png', url: '/datasources' },
+-  { label: 'TDengine', iconUrl: '/image/logos/tdengine.png', url: '/datasources' },
+-  { label: 'MySQL', iconUrl: '/image/logos/mysql.png', url: '/datasources' },
+-  { label: 'PostgreSQL', iconUrl: '/image/logos/pgsql.png', url: '/datasources' },
+-  { label: 'Doris', iconUrl: '/image/logos/doris.png', url: '/datasources' },
+-];
+-
+-/** 模板中心入口 — 指向内置集成模板中心（70+ 内置集成），作为新人"从这里开始"的发现入口 */
+-export const landingIntegrationCatalog = {
+-  url: '/components',
+-  labelKey: 'matrix.integrationBrowseAll',
+-};
+-
+-/** 基础设施分类 — 9 项 */
+-export const landingInfrastructureCategories: { titleKey: string }[] = [
+-  { titleKey: 'matrix.infrastructure.components' },
+-  { titleKey: 'matrix.infrastructure.microservice' },
+-  { titleKey: 'matrix.infrastructure.apiFunctions' },
+-  { titleKey: 'matrix.infrastructure.endpoints' },
+-  { titleKey: 'matrix.infrastructure.publicCloud' },
+-  { titleKey: 'matrix.infrastructure.privateCloud' },
+-  { titleKey: 'matrix.infrastructure.containers' },
+-  { titleKey: 'matrix.infrastructure.devices' },
+-  { titleKey: 'matrix.infrastructure.network' },
+-];
+-
+-export const landingFootnotes = {
+-  scenario: ['matrix.footnotes.scenario.0', 'matrix.footnotes.scenario.1', 'matrix.footnotes.scenario.2'],
+-  observability: 'matrix.footnotes.observability',
+-  integration: 'matrix.footnotes.integration',
+-  notification: ['matrix.footnotes.notification.0', 'matrix.footnotes.notification.1'],
+-};
+-
+ export const landingQuickStartCards: LandingGuideCard[] = [
+   {
+     titleKey: 'quickStart.ingest.title',
+@@ -172,15 +56,3 @@ export const landingQuickStartCards: LandingGuideCard[] = [
+     ],
+   },
+ ];
+-
+-export const landingAiAssistant = {
+-  titleKey: 'aiAssistant.title',
+-  descriptionKey: 'aiAssistant.description',
+-  capabilities: [
+-    { titleKey: 'aiAssistant.capabilities.0' },
+-    { titleKey: 'aiAssistant.capabilities.1' },
+-    { titleKey: 'aiAssistant.capabilities.2' },
+-    { titleKey: 'aiAssistant.capabilities.3' },
+-  ],
+-  actionLabelKey: 'aiAssistant.action',
+-};
+diff --git a/src/pages/landing/locale/en_US.ts b/src/pages/landing/locale/en_US.ts
+index 9e024ad..eb713b2 100644
+--- a/src/pages/landing/locale/en_US.ts
++++ b/src/pages/landing/locale/en_US.ts
+@@ -1,5 +1,6 @@
+ const en_US = {
+-  pageTitle: 'Welcome to Nightingale',
++  pageTitle: 'Home',
++  shortcuts: 'Quick access',
+   onboarding: {
+     dismiss: "Don't show again",
+     title: 'Getting started',
+@@ -22,43 +23,7 @@ const en_US = {
+       llm: { title: 'Connect an LLM', desc: 'Configure an LLM to unlock the AI assistant and analysis' },
+     },
+   },
+-  hero: {
+-    badge: 'Open Source · All-in-one Monitoring & Alerting',
+-    highlight: 'Monitoring made simple and intelligent',
+-    description: 'Unified ingestion and analysis of metrics and logs. Alerting, dashboards and an AI assistant out of the box. Cloud-native ready.',
+-    primaryAction: 'View Docs',
+-    secondaryAction: 'Ask AI',
+-  },
+   matrix: {
+-    headerKicker: 'Feature Matrix',
+-    headerSubtitle: 'From ingestion and integration to unified observability and alert notification — an end-to-end observability platform',
+-    scenarioTag: 'Scenarios · Unified Alerting',
+-    observabilityTag: 'Platform · Unified Observability',
+-    notificationTag: 'Reach · Notification Channels',
+-    collectionTag: 'Data · Unified Collection',
+-    integrationTag: 'Data · Unified Integration',
+-    integrationBrowseAll: 'Browse 70+ built-in integrations',
+-    infrastructureTag: 'Enterprise Infrastructure',
+-    dataIngestArrow: 'Data · Unified Ingestion',
+-    alertEventArrow: 'Alert Events',
+-    scenario: {
+-      businessGroups: {
+-        title: 'Business Groups',
+-        description: 'Multi-tenancy & resource isolation',
+-      },
+-      alertGovernance: {
+-        title: 'Alert Governance',
+-        description: 'Rules · Mutes · Subscriptions',
+-      },
+-      eventHistory: {
+-        title: 'Event History',
+-        description: 'Full event retrospection',
+-      },
+-      aiAssistant: {
+-        title: 'AI Intelligence',
+-        description: 'LLM-powered intelligence',
+-      },
+-    },
+     observability: {
+       dashboard: 'Dashboards',
+       metricExplorer: 'Metric Explorer',
+@@ -69,33 +34,12 @@ const en_US = {
+       objectExplorer: 'Object Explorer',
+       recordingRules: 'Recording Rules',
+     },
+-    collection: {
+-      description: 'All-in-one open-source collector',
+-      footer: 'Unified collection of metrics / logs',
+-    },
+-    infrastructure: {
+-      components: 'Components',
+-      microservice: 'Microservice',
+-      apiFunctions: 'API / Function',
+-      endpoints: 'Endpoints',
+-      publicCloud: 'Public Cloud',
+-      privateCloud: 'Private Cloud',
+-      containers: 'Containers / VM',
+-      devices: 'Devices',
+-      network: 'Network',
+-    },
+     notification: {
+       rules: { title: 'Notification Rules', description: 'Fine-grained routing' },
+       templates: { title: 'Templates', description: 'Unified message styling' },
+       channels: { title: 'Channels', description: 'Multi-channel delivery' },
+       users: { title: 'Users & Teams', description: 'Recipient management' },
+     },
+-    footnotes: {
+-      scenario: ['Multi-tenant business groups', 'Rules · Mutes · Subscriptions', 'LLM-assisted analysis'],
+-      observability: 'Integrated observability platform',
+-      integration: 'Mainstream open-source data sources',
+-      notification: ['Notification Center', 'Notify & Subscribe'],
+-    },
+   },
+   quickStart: {
+     title: 'Quick Start',
+@@ -122,12 +66,6 @@ const en_US = {
+       links: ['What built-in skills does Nightingale have?', 'How to use Agents to analyze alerts?'],
+     },
+   },
+-  aiAssistant: {
+-    title: 'Nightingale AI Assistant',
+-    description: 'Powered by LLMs — operate the platform, query data and analyze root causes with natural language.',
+-    capabilities: ['Natural language queries', 'Root-cause analysis', 'PromQL / LogQL generation', 'Documentation Q&A'],
+-    action: 'Try the AI Assistant',
+-  },
+ };
+ 
+ export default en_US;
+diff --git a/src/pages/landing/locale/es_ES.ts b/src/pages/landing/locale/es_ES.ts
+index 9649ba2..b5ba3c0 100644
+--- a/src/pages/landing/locale/es_ES.ts
++++ b/src/pages/landing/locale/es_ES.ts
+@@ -1,199 +1,113 @@
+ const es_ES = {
+-  "pageTitle": "Te damos la bienvenida a Nightingale",
+-  "onboarding": {
+-    "dismiss": "No volver a mostrar",
+-    "title": "Primeros pasos",
+-    "subtitle": "Sigue estos pasos y pon la monitorización en marcha en unos minutos",
+-    "progress": "{{done}} de {{total}} completados",
+-    "hostTrack": "Ruta de monitorización de hosts",
+-    "dataTrack": "Ruta de integración de datos",
+-    "aiTrack": "Inteligencia",
+-    "optional": "Opcional",
+-    "steps": {
+-      "machine": {
+-        "title": "Instalar el recolector e integrar el host",
+-        "desc": "Instala Categraf en el host y la máquina aparecerá automáticamente en la lista de dispositivos"
++  pageTitle: 'Inicio',
++  shortcuts: 'Acceso rápido',
++  onboarding: {
++    dismiss: 'No volver a mostrar',
++    title: 'Primeros pasos',
++    subtitle: 'Sigue estos pasos y pon la monitorización en marcha en unos minutos',
++    progress: '{{done}} de {{total}} completados',
++    hostTrack: 'Ruta de monitorización de hosts',
++    dataTrack: 'Ruta de integración de datos',
++    aiTrack: 'Inteligencia',
++    optional: 'Opcional',
++    steps: {
++      machine: {
++        title: 'Instalar el recolector e integrar el host',
++        desc: 'Instala Categraf en el host y la máquina aparecerá automáticamente en la lista de dispositivos',
+       },
+-      "collectVerified": {
+-        "title": "Configurar la recolección y validar los datos",
+-        "desc": "Genera la configuración de Categraf por componente y comprueba que las métricas han llegado"
++      collectVerified: {
++        title: 'Configurar la recolección y validar los datos',
++        desc: 'Genera la configuración de Categraf por componente y comprueba que las métricas han llegado',
+       },
+-      "hostDashboard": {
+-        "title": "Aplicar el dashboard de monitorización de hosts",
+-        "desc": "Importa el dashboard de hosts integrado con un clic y ve los datos de las máquinas al instante"
++      hostDashboard: {
++        title: 'Aplicar el dashboard de monitorización de hosts',
++        desc: 'Importa el dashboard de hosts integrado con un clic y ve los datos de las máquinas al instante',
+       },
+-      "hostAlert": {
+-        "title": "Activar las alertas de host",
+-        "desc": "Importa y activa las reglas de alerta de host integradas con un clic"
++      hostAlert: {
++        title: 'Activar las alertas de host',
++        desc: 'Importa y activa las reglas de alerta de host integradas con un clic',
+       },
+-      "testDelivered": {
+-        "title": "Enviar alerta de prueba",
+-        "desc": "Usa un evento simulado para comprobar que la notificación llega de verdad hasta ti"
++      testDelivered: {
++        title: 'Enviar alerta de prueba',
++        desc: 'Usa un evento simulado para comprobar que la notificación llega de verdad hasta ti',
+       },
+-      "datasource": {
+-        "title": "Configurar el origen de datos",
+-        "desc": "Integra orígenes de datos como Prometheus y VictoriaMetrics"
++      datasource: {
++        title: 'Configurar el origen de datos',
++        desc: 'Integra orígenes de datos como Prometheus y VictoriaMetrics',
+       },
+-      "dashboard": {
+-        "title": "Crear dashboard",
+-        "desc": "Convierte las métricas que te importan en un dashboard"
++      dashboard: {
++        title: 'Crear dashboard',
++        desc: 'Convierte las métricas que te importan en un dashboard',
+       },
+-      "alert": {
+-        "title": "Configurar reglas de alerta",
+-        "desc": "Crea la primera regla de alerta para una métrica crítica"
++      alert: {
++        title: 'Configurar reglas de alerta',
++        desc: 'Crea la primera regla de alerta para una métrica crítica',
+       },
+-      "notification": {
+-        "title": "Configurar las notificaciones",
+-        "desc": "Haz que la alerta salga de verdad por DingTalk, correo u otro medio"
++      notification: {
++        title: 'Configurar las notificaciones',
++        desc: 'Haz que la alerta salga de verdad por DingTalk, correo u otro medio',
+       },
+-      "llm": {
+-        "title": "Integrar un modelo de lenguaje",
+-        "desc": "Configura un LLM para desbloquear el asistente de IA y el análisis inteligente"
+-      }
+-    }
+-  },
+-  "hero": {
+-    "badge": "Código abierto · plataforma completa de monitorización y alertas",
+-    "highlight": "Monitorización más sencilla e inteligente",
+-    "description": "Recolección y análisis unificados de métricas y logs, con gobernanza de alertas, dashboards y asistente inteligente listos para usar, y afinada para el mundo cloud native.",
+-    "primaryAction": "Ver la documentación",
+-    "secondaryAction": "Preguntar a la IA"
+-  },
+-  "matrix": {
+-    "headerKicker": "Matriz de funciones",
+-    "headerSubtitle": "Desde la recolección y la integración de los datos hasta la observabilidad unificada y las notificaciones de alerta, una plataforma de observabilidad completa",
+-    "scenarioTag": "Escenarios · alertas unificadas",
+-    "observabilityTag": "Plataforma · observabilidad unificada",
+-    "notificationTag": "Entrega · medios de notificación",
+-    "collectionTag": "Datos · recolección unificada",
+-    "integrationTag": "Datos · integración unificada",
+-    "integrationBrowseAll": "Explora más de 70 integraciones integradas",
+-    "infrastructureTag": "Infraestructura de servicios empresariales",
+-    "dataIngestArrow": "Datos · integración unificada",
+-    "alertEventArrow": "Eventos de alerta",
+-    "scenario": {
+-      "businessGroups": {
+-        "title": "Grupo de negocio",
+-        "description": "Multiinquilino y aislamiento de recursos"
+-      },
+-      "alertGovernance": {
+-        "title": "Gobernanza de alertas",
+-        "description": "Reglas · silenciamiento · suscripciones"
++      llm: {
++        title: 'Integrar un modelo de lenguaje',
++        desc: 'Configura un LLM para desbloquear el asistente de IA y el análisis inteligente',
+       },
+-      "eventHistory": {
+-        "title": "Eventos históricos",
+-        "description": "Análisis retrospectivo de todos los eventos"
+-      },
+-      "aiAssistant": {
+-        "title": "Inteligencia artificial",
+-        "description": "Funciones inteligentes impulsadas por modelos de lenguaje"
+-      }
+-    },
+-    "observability": {
+-      "dashboard": "Dashboard",
+-      "metricExplorer": "Análisis de métricas",
+-      "logExplorer": "Análisis de logs",
+-      "alertRules": "Regla de alerta",
+-      "alertMutes": "Silenciamiento de alertas",
+-      "alertSubscribes": "Suscripción a alertas",
+-      "objectExplorer": "Objetos monitorizados",
+-      "recordingRules": "Reglas de registro"
+     },
+-    "collection": {
+-      "description": "Recolector de código abierto todo en uno",
+-      "footer": "Recolección unificada de métricas y logs"
+-    },
+-    "infrastructure": {
+-      "components": "Componentes básicos",
+-      "microservice": "Microservicios",
+-      "apiFunctions": "API y funciones",
+-      "endpoints": "Clientes",
+-      "publicCloud": "Nube pública",
+-      "privateCloud": "Nube privada",
+-      "containers": "Contenedores y máquinas virtuales",
+-      "devices": "Dispositivos",
+-      "network": "Red"
++  },
++  matrix: {
++    observability: {
++      dashboard: 'Dashboard',
++      metricExplorer: 'Análisis de métricas',
++      logExplorer: 'Análisis de logs',
++      alertRules: 'Regla de alerta',
++      alertMutes: 'Silenciamiento de alertas',
++      alertSubscribes: 'Suscripción a alertas',
++      objectExplorer: 'Objetos monitorizados',
++      recordingRules: 'Reglas de registro',
+     },
+-    "notification": {
+-      "rules": {
+-        "title": "Regla de notificación",
+-        "description": "Enrutamiento y asignación precisos"
++    notification: {
++      rules: {
++        title: 'Regla de notificación',
++        description: 'Enrutamiento y asignación precisos',
+       },
+-      "templates": {
+-        "title": "Plantillas de notificación",
+-        "description": "Formato de mensaje unificado"
++      templates: {
++        title: 'Plantillas de notificación',
++        description: 'Formato de mensaje unificado',
+       },
+-      "channels": {
+-        "title": "Medios de notificación",
+-        "description": "Entrega por varios canales"
++      channels: {
++        title: 'Medios de notificación',
++        description: 'Entrega por varios canales',
++      },
++      users: {
++        title: 'Usuarios y equipos',
++        description: 'Gestión de los destinatarios',
+       },
+-      "users": {
+-        "title": "Usuarios y equipos",
+-        "description": "Gestión de los destinatarios"
+-      }
+     },
+-    "footnotes": {
+-      "scenario": [
+-        "Aislamiento multiinquilino por grupo de negocio",
+-        "Reglas de alerta · silenciamiento · suscripciones",
+-        "Análisis asistido por modelos de lenguaje"
+-      ],
+-      "observability": "Capacidades de una plataforma de observabilidad completa",
+-      "integration": "Principales orígenes de datos de código abierto",
+-      "notification": [
+-        "Centro de notificaciones",
+-        "Notificaciones y suscripciones"
+-      ]
+-    }
+   },
+-  "quickStart": {
+-    "title": "Empieza rápido",
+-    "viewAll": "Ver toda la documentación",
+-    "askAi": "Deja que responda la IA",
+-    "ingest": {
+-      "title": "Integración unificada",
+-      "description": "Despliega e integra los datos rápidamente",
+-      "links": [
+-        "¿Cómo se instala el recolector Categraf?",
+-        "¿Cómo se configura un origen de datos?"
+-      ]
++  quickStart: {
++    title: 'Empieza rápido',
++    viewAll: 'Ver toda la documentación',
++    askAi: 'Deja que responda la IA',
++    ingest: {
++      title: 'Integración unificada',
++      description: 'Despliega e integra los datos rápidamente',
++      links: ['¿Cómo se instala el recolector Categraf?', '¿Cómo se configura un origen de datos?'],
++    },
++    observe: {
++      title: 'Observabilidad unificada',
++      description: 'Análisis integrado de métricas y logs',
++      links: ['¿Cómo se visualizan las métricas de negocio en un dashboard?', '¿Cómo se escriben consultas PromQL en el análisis de métricas?'],
+     },
+-    "observe": {
+-      "title": "Observabilidad unificada",
+-      "description": "Análisis integrado de métricas y logs",
+-      "links": [
+-        "¿Cómo se visualizan las métricas de negocio en un dashboard?",
+-        "¿Cómo se escriben consultas PromQL en el análisis de métricas?"
+-      ]
++    alert: {
++      title: 'Gobernanza de alertas',
++      description: 'Configuración de las reglas de alerta y entrega de las notificaciones',
++      links: ['¿Cómo configuro mi primera regla de alerta?', '¿Cómo se integra la mensajería corporativa para recibir alertas?'],
+     },
+-    "alert": {
+-      "title": "Gobernanza de alertas",
+-      "description": "Configuración de las reglas de alerta y entrega de las notificaciones",
+-      "links": [
+-        "¿Cómo configuro mi primera regla de alerta?",
+-        "¿Cómo se integra la mensajería corporativa para recibir alertas?"
+-      ]
++    ai: {
++      title: 'Inteligencia artificial',
++      description: 'Modelos de lenguaje y agentes',
++      links: ['¿Qué skills trae Nightingale?', '¿Cómo se usa un agente para analizar alertas automáticamente?'],
+     },
+-    "ai": {
+-      "title": "Inteligencia artificial",
+-      "description": "Modelos de lenguaje y agentes",
+-      "links": [
+-        "¿Qué skills trae Nightingale?",
+-        "¿Cómo se usa un agente para analizar alertas automáticamente?"
+-      ]
+-    }
+   },
+-  "aiAssistant": {
+-    "title": "Asistente de IA de Nightingale",
+-    "description": "Con modelos de lenguaje, opera la plataforma, consulta datos y analiza la causa raíz de las alertas en lenguaje natural.",
+-    "capabilities": [
+-      "Consulta en lenguaje natural",
+-      "Análisis de la causa raíz de las alertas",
+-      "Generación de PromQL / LogQL",
+-      "Preguntas y respuestas sobre la documentación"
+-    ],
+-    "action": "Prueba el asistente de IA"
+-  }
+ };
+ 
+ export default es_ES;
+diff --git a/src/pages/landing/locale/fr_FR.ts b/src/pages/landing/locale/fr_FR.ts
+index 250d5d6..d898772 100644
+--- a/src/pages/landing/locale/fr_FR.ts
++++ b/src/pages/landing/locale/fr_FR.ts
+@@ -1,199 +1,113 @@
+ const fr_FR = {
+-  "pageTitle": "Bienvenue dans Nightingale",
+-  "onboarding": {
+-    "dismiss": "Ne plus afficher",
+-    "title": "Guide de démarrage",
+-    "subtitle": "Suivez ces quelques étapes et votre supervision tourne en quelques minutes",
+-    "progress": "Terminé : {{done}}/{{total}}",
+-    "hostTrack": "Parcours supervision des hôtes",
+-    "dataTrack": "Parcours mise en place des données",
+-    "aiTrack": "Intelligence",
+-    "optional": "Facultatif",
+-    "steps": {
+-      "machine": {
+-        "title": "Installer un collecteur et raccorder les hôtes",
+-        "desc": "Installez Categraf sur un hôte et la machine apparaît d'elle-même dans la liste des équipements"
++  pageTitle: 'Accueil',
++  shortcuts: 'Accès rapide',
++  onboarding: {
++    dismiss: 'Ne plus afficher',
++    title: 'Guide de démarrage',
++    subtitle: 'Suivez ces quelques étapes et votre supervision tourne en quelques minutes',
++    progress: 'Terminé : {{done}}/{{total}}',
++    hostTrack: 'Parcours supervision des hôtes',
++    dataTrack: 'Parcours mise en place des données',
++    aiTrack: 'Intelligence',
++    optional: 'Facultatif',
++    steps: {
++      machine: {
++        title: 'Installer un collecteur et raccorder les hôtes',
++        desc: "Installez Categraf sur un hôte et la machine apparaît d'elle-même dans la liste des équipements",
+       },
+-      "collectVerified": {
+-        "title": "Configurer la collecte et vérifier les données",
+-        "desc": "Générez la configuration Categraf par composant et vérifiez que les métriques remontent"
++      collectVerified: {
++        title: 'Configurer la collecte et vérifier les données',
++        desc: 'Générez la configuration Categraf par composant et vérifiez que les métriques remontent',
+       },
+-      "hostDashboard": {
+-        "title": "Appliquer le tableau de bord des hôtes",
+-        "desc": "Importez en un clic le tableau de bord des hôtes intégré et voyez aussitôt les données de vos machines"
++      hostDashboard: {
++        title: 'Appliquer le tableau de bord des hôtes',
++        desc: 'Importez en un clic le tableau de bord des hôtes intégré et voyez aussitôt les données de vos machines',
+       },
+-      "hostAlert": {
+-        "title": "Activer les alertes hôtes",
+-        "desc": "Importez en un clic les règles d'alerte hôtes intégrées et activez-les"
++      hostAlert: {
++        title: 'Activer les alertes hôtes',
++        desc: "Importez en un clic les règles d'alerte hôtes intégrées et activez-les",
+       },
+-      "testDelivered": {
+-        "title": "Envoyer une alerte de test",
+-        "desc": "Vérifiez avec un événement simulé que les notifications vous parviennent réellement"
++      testDelivered: {
++        title: 'Envoyer une alerte de test',
++        desc: 'Vérifiez avec un événement simulé que les notifications vous parviennent réellement',
+       },
+-      "datasource": {
+-        "title": "Configurer une source de données",
+-        "desc": "Raccordez une source de données comme Prometheus ou VictoriaMetrics"
++      datasource: {
++        title: 'Configurer une source de données',
++        desc: 'Raccordez une source de données comme Prometheus ou VictoriaMetrics',
+       },
+-      "dashboard": {
+-        "title": "Créer un tableau de bord",
+-        "desc": "Transformez les métriques qui vous importent en tableau de bord"
++      dashboard: {
++        title: 'Créer un tableau de bord',
++        desc: 'Transformez les métriques qui vous importent en tableau de bord',
+       },
+-      "alert": {
+-        "title": "Configurer une règle d'alerte",
+-        "desc": "Créez votre première règle d'alerte sur une métrique clé"
++      alert: {
++        title: "Configurer une règle d'alerte",
++        desc: "Créez votre première règle d'alerte sur une métrique clé",
+       },
+-      "notification": {
+-        "title": "Configurer les notifications",
+-        "desc": "Faites réellement partir les alertes par DingTalk, e-mail ou tout autre média"
++      notification: {
++        title: 'Configurer les notifications',
++        desc: 'Faites réellement partir les alertes par DingTalk, e-mail ou tout autre média',
+       },
+-      "llm": {
+-        "title": "Raccorder un grand modèle de langage",
+-        "desc": "Configurez un LLM pour débloquer l'assistant IA et les analyses intelligentes"
+-      }
+-    }
+-  },
+-  "hero": {
+-    "badge": "Open source · plateforme unifiée de supervision et d'alerte",
+-    "highlight": "Une supervision plus simple et plus intelligente",
+-    "description": "Collecte et analyse unifiées des métriques et des journaux, avec gouvernance des alertes, tableaux de bord et assistant intelligent prêts à l'emploi, dans un esprit cloud natif.",
+-    "primaryAction": "Voir la documentation",
+-    "secondaryAction": "Demander à l'IA"
+-  },
+-  "matrix": {
+-    "headerKicker": "Panorama des fonctions",
+-    "headerSubtitle": "De la collecte et de l'intégration des données à l'observation unifiée et aux notifications d'alerte, une plateforme d'observabilité de bout en bout",
+-    "scenarioTag": "Usages · alertes unifiées",
+-    "observabilityTag": "Plateforme · observation unifiée",
+-    "notificationTag": "Diffusion · médias de notification",
+-    "collectionTag": "Données · collecte unifiée",
+-    "integrationTag": "Données · intégration unifiée",
+-    "integrationBrowseAll": "Parcourir plus de 70 intégrations",
+-    "infrastructureTag": "Infrastructure de services d'entreprise",
+-    "dataIngestArrow": "Données · raccordement unifié",
+-    "alertEventArrow": "Événements d'alerte",
+-    "scenario": {
+-      "businessGroups": {
+-        "title": "Groupe métier",
+-        "description": "Multilocation et cloisonnement des ressources"
+-      },
+-      "alertGovernance": {
+-        "title": "Gouvernance des alertes",
+-        "description": "Règles · mises en sourdine · abonnements"
++      llm: {
++        title: 'Raccorder un grand modèle de langage',
++        desc: "Configurez un LLM pour débloquer l'assistant IA et les analyses intelligentes",
+       },
+-      "eventHistory": {
+-        "title": "Événements passés",
+-        "description": "Analyse rétrospective de tous les événements"
+-      },
+-      "aiAssistant": {
+-        "title": "Intelligence artificielle",
+-        "description": "Des fonctions intelligentes portées par les grands modèles de langage"
+-      }
+-    },
+-    "observability": {
+-      "dashboard": "Tableau de bord",
+-      "metricExplorer": "Analyse des métriques",
+-      "logExplorer": "Analyse des journaux",
+-      "alertRules": "Règle d'alerte",
+-      "alertMutes": "Mise en sourdine des alertes",
+-      "alertSubscribes": "Abonnement aux alertes",
+-      "objectExplorer": "Objets supervisés",
+-      "recordingRules": "Règles d'enregistrement"
+     },
+-    "collection": {
+-      "description": "Collecteur open source tout-en-un",
+-      "footer": "Collecte unifiée des métriques et des journaux"
+-    },
+-    "infrastructure": {
+-      "components": "Composants de base",
+-      "microservice": "Microservices",
+-      "apiFunctions": "API et fonctions",
+-      "endpoints": "Clients",
+-      "publicCloud": "Cloud public",
+-      "privateCloud": "Cloud privé",
+-      "containers": "Conteneurs et machines virtuelles",
+-      "devices": "Équipements",
+-      "network": "Réseau"
++  },
++  matrix: {
++    observability: {
++      dashboard: 'Tableau de bord',
++      metricExplorer: 'Analyse des métriques',
++      logExplorer: 'Analyse des journaux',
++      alertRules: "Règle d'alerte",
++      alertMutes: 'Mise en sourdine des alertes',
++      alertSubscribes: 'Abonnement aux alertes',
++      objectExplorer: 'Objets supervisés',
++      recordingRules: "Règles d'enregistrement",
+     },
+-    "notification": {
+-      "rules": {
+-        "title": "Règle de notification",
+-        "description": "Routage d'attribution fin"
++    notification: {
++      rules: {
++        title: 'Règle de notification',
++        description: "Routage d'attribution fin",
+       },
+-      "templates": {
+-        "title": "Modèles de notification",
+-        "description": "Mise en forme homogène des messages"
++      templates: {
++        title: 'Modèles de notification',
++        description: 'Mise en forme homogène des messages',
+       },
+-      "channels": {
+-        "title": "Médias de notification",
+-        "description": "Diffusion multicanale"
++      channels: {
++        title: 'Médias de notification',
++        description: 'Diffusion multicanale',
++      },
++      users: {
++        title: 'Utilisateurs et équipes',
++        description: "Gestion de l'organisation des destinataires",
+       },
+-      "users": {
+-        "title": "Utilisateurs et équipes",
+-        "description": "Gestion de l'organisation des destinataires"
+-      }
+     },
+-    "footnotes": {
+-      "scenario": [
+-        "Multilocation et cloisonnement par groupe métier",
+-        "Règles d'alerte · mises en sourdine · abonnements",
+-        "Analyse assistée par les grands modèles de langage"
+-      ],
+-      "observability": "Les capacités d'une plateforme d'observabilité intégrée",
+-      "integration": "Sources de données open source les plus répandues",
+-      "notification": [
+-        "Centre de notifications",
+-        "Notifications et abonnements"
+-      ]
+-    }
+   },
+-  "quickStart": {
+-    "title": "Prise en main",
+-    "viewAll": "Voir toute la documentation",
+-    "askAi": "L'IA vous répond",
+-    "ingest": {
+-      "title": "Raccordement unifié",
+-      "description": "Installez et raccordez vos données rapidement",
+-      "links": [
+-        "Comment installer le collecteur Categraf ?",
+-        "Comment configurer une source de données ?"
+-      ]
++  quickStart: {
++    title: 'Prise en main',
++    viewAll: 'Voir toute la documentation',
++    askAi: "L'IA vous répond",
++    ingest: {
++      title: 'Raccordement unifié',
++      description: 'Installez et raccordez vos données rapidement',
++      links: ['Comment installer le collecteur Categraf ?', 'Comment configurer une source de données ?'],
++    },
++    observe: {
++      title: 'Observation unifiée',
++      description: 'Analyse conjointe des métriques et des journaux',
++      links: ['Comment visualiser des métriques métier dans un tableau de bord ?', "Comment écrire une requête PromQL dans l'analyse des métriques ?"],
+     },
+-    "observe": {
+-      "title": "Observation unifiée",
+-      "description": "Analyse conjointe des métriques et des journaux",
+-      "links": [
+-        "Comment visualiser des métriques métier dans un tableau de bord ?",
+-        "Comment écrire une requête PromQL dans l'analyse des métriques ?"
+-      ]
++    alert: {
++      title: 'Gouvernance des alertes',
++      description: "Configuration des règles d'alerte et diffusion des notifications",
++      links: ["Comment créer ma première règle d'alerte ?", "Comment raccorder la messagerie d'entreprise pour recevoir les alertes ?"],
+     },
+-    "alert": {
+-      "title": "Gouvernance des alertes",
+-      "description": "Configuration des règles d'alerte et diffusion des notifications",
+-      "links": [
+-        "Comment créer ma première règle d'alerte ?",
+-        "Comment raccorder la messagerie d'entreprise pour recevoir les alertes ?"
+-      ]
++    ai: {
++      title: 'Intelligence artificielle',
++      description: 'Grands modèles et agents',
++      links: ['Quels skills Nightingale propose-t-il ?', 'Comment faire analyser les alertes automatiquement par un agent ?'],
+     },
+-    "ai": {
+-      "title": "Intelligence artificielle",
+-      "description": "Grands modèles et agents",
+-      "links": [
+-        "Quels skills Nightingale propose-t-il ?",
+-        "Comment faire analyser les alertes automatiquement par un agent ?"
+-      ]
+-    }
+   },
+-  "aiAssistant": {
+-    "title": "Assistant intelligent Nightingale AI",
+-    "description": "Porté par les grands modèles de langage, il permet de piloter la plateforme, d'interroger les données et d'analyser la cause racine des alertes en langage naturel.",
+-    "capabilities": [
+-      "Requête en langage naturel",
+-      "Analyse de la cause racine des alertes",
+-      "Génération de PromQL / LogQL",
+-      "Questions-réponses sur la documentation"
+-    ],
+-    "action": "Essayer l'assistant IA"
+-  }
+ };
+ 
+ export default fr_FR;
+diff --git a/src/pages/landing/locale/id_ID.ts b/src/pages/landing/locale/id_ID.ts
+index 62e5c49..4db52e7 100644
+--- a/src/pages/landing/locale/id_ID.ts
++++ b/src/pages/landing/locale/id_ID.ts
+@@ -1,199 +1,113 @@
+ const id_ID = {
+-  "pageTitle": "Selamat datang di Nightingale",
+-  "onboarding": {
+-    "dismiss": "Jangan tampilkan lagi",
+-    "title": "Panduan pemula",
+-    "subtitle": "Ikuti langkah-langkah ini dan pemantauan Anda berjalan dalam hitungan menit",
+-    "progress": "{{done}} dari {{total}} selesai",
+-    "hostTrack": "Jalur pemantauan host",
+-    "dataTrack": "Jalur penyiapan data",
+-    "aiTrack": "Kecerdasan",
+-    "optional": "Opsional",
+-    "steps": {
+-      "machine": {
+-        "title": "Pasang pengumpul data dan hubungkan host",
+-        "desc": "Pasang Categraf di host, dan mesinnya muncul di daftar perangkat secara otomatis"
++  pageTitle: 'Beranda',
++  shortcuts: 'Akses cepat',
++  onboarding: {
++    dismiss: 'Jangan tampilkan lagi',
++    title: 'Panduan pemula',
++    subtitle: 'Ikuti langkah-langkah ini dan pemantauan Anda berjalan dalam hitungan menit',
++    progress: '{{done}} dari {{total}} selesai',
++    hostTrack: 'Jalur pemantauan host',
++    dataTrack: 'Jalur penyiapan data',
++    aiTrack: 'Kecerdasan',
++    optional: 'Opsional',
++    steps: {
++      machine: {
++        title: 'Pasang pengumpul data dan hubungkan host',
++        desc: 'Pasang Categraf di host, dan mesinnya muncul di daftar perangkat secara otomatis',
+       },
+-      "collectVerified": {
+-        "title": "Konfigurasikan pengumpulan lalu verifikasi datanya",
+-        "desc": "Buat konfigurasi Categraf per komponen dan pastikan metriknya terkirim"
++      collectVerified: {
++        title: 'Konfigurasikan pengumpulan lalu verifikasi datanya',
++        desc: 'Buat konfigurasi Categraf per komponen dan pastikan metriknya terkirim',
+       },
+-      "hostDashboard": {
+-        "title": "Terapkan dasbor pemantauan host",
+-        "desc": "Impor dasbor host bawaan sekali klik dan langsung lihat data mesin Anda"
++      hostDashboard: {
++        title: 'Terapkan dasbor pemantauan host',
++        desc: 'Impor dasbor host bawaan sekali klik dan langsung lihat data mesin Anda',
+       },
+-      "hostAlert": {
+-        "title": "Aktifkan alert host",
+-        "desc": "Impor aturan alert host bawaan sekali klik lalu aktifkan"
++      hostAlert: {
++        title: 'Aktifkan alert host',
++        desc: 'Impor aturan alert host bawaan sekali klik lalu aktifkan',
+       },
+-      "testDelivered": {
+-        "title": "Kirim alert uji",
+-        "desc": "Pastikan notifikasi benar-benar sampai ke tangan Anda lewat event simulasi"
++      testDelivered: {
++        title: 'Kirim alert uji',
++        desc: 'Pastikan notifikasi benar-benar sampai ke tangan Anda lewat event simulasi',
+       },
+-      "datasource": {
+-        "title": "Konfigurasikan sumber data",
+-        "desc": "Hubungkan sumber data seperti Prometheus atau VictoriaMetrics"
++      datasource: {
++        title: 'Konfigurasikan sumber data',
++        desc: 'Hubungkan sumber data seperti Prometheus atau VictoriaMetrics',
+       },
+-      "dashboard": {
+-        "title": "Buat dasbor",
+-        "desc": "Visualkan metrik yang Anda pedulikan menjadi sebuah dasbor"
++      dashboard: {
++        title: 'Buat dasbor',
++        desc: 'Visualkan metrik yang Anda pedulikan menjadi sebuah dasbor',
+       },
+-      "alert": {
+-        "title": "Konfigurasikan aturan alert",
+-        "desc": "Buat aturan alert pertama Anda untuk metrik yang penting"
++      alert: {
++        title: 'Konfigurasikan aturan alert',
++        desc: 'Buat aturan alert pertama Anda untuk metrik yang penting',
+       },
+-      "notification": {
+-        "title": "Konfigurasikan notifikasi",
+-        "desc": "Pastikan alert benar-benar terkirim lewat media seperti DingTalk atau email"
++      notification: {
++        title: 'Konfigurasikan notifikasi',
++        desc: 'Pastikan alert benar-benar terkirim lewat media seperti DingTalk atau email',
+       },
+-      "llm": {
+-        "title": "Hubungkan model bahasa besar",
+-        "desc": "Konfigurasikan LLM untuk membuka asisten AI dan analisis cerdas"
+-      }
+-    }
+-  },
+-  "hero": {
+-    "badge": "Sumber terbuka · platform pemantauan dan alert serba satu",
+-    "highlight": "Menjadikan pemantauan lebih sederhana dan lebih cerdas",
+-    "description": "Pengumpulan dan analisis metrik serta log dalam satu tempat, dengan tata kelola alert, dasbor visual, dan asisten cerdas yang siap pakai, dan ramah cloud native.",
+-    "primaryAction": "Lihat dokumentasi",
+-    "secondaryAction": "Tanya AI"
+-  },
+-  "matrix": {
+-    "headerKicker": "Matriks fitur",
+-    "headerSubtitle": "Dari pengumpulan dan integrasi data hingga observasi terpadu dan notifikasi alert, sebuah platform observabilitas menyeluruh",
+-    "scenarioTag": "Skenario · alert terpadu",
+-    "observabilityTag": "Platform · observasi terpadu",
+-    "notificationTag": "Penyampaian · media notifikasi",
+-    "collectionTag": "Data · pengumpulan terpadu",
+-    "integrationTag": "Data · integrasi terpadu",
+-    "integrationBrowseAll": "Telusuri 70+ integrasi bawaan",
+-    "infrastructureTag": "Infrastruktur layanan perusahaan",
+-    "dataIngestArrow": "Data · penyiapan terpadu",
+-    "alertEventArrow": "Event alert",
+-    "scenario": {
+-      "businessGroups": {
+-        "title": "Grup bisnis",
+-        "description": "Multipenyewa dan isolasi sumber daya"
+-      },
+-      "alertGovernance": {
+-        "title": "Tata kelola alert",
+-        "description": "Aturan · peredaman · langganan"
++      llm: {
++        title: 'Hubungkan model bahasa besar',
++        desc: 'Konfigurasikan LLM untuk membuka asisten AI dan analisis cerdas',
+       },
+-      "eventHistory": {
+-        "title": "Event historis",
+-        "description": "Analisis retrospektif seluruh event"
+-      },
+-      "aiAssistant": {
+-        "title": "Kecerdasan AI",
+-        "description": "Kemampuan cerdas yang digerakkan model bahasa besar"
+-      }
+-    },
+-    "observability": {
+-      "dashboard": "Dasbor",
+-      "metricExplorer": "Analisis metrik",
+-      "logExplorer": "Analisis log",
+-      "alertRules": "Aturan alert",
+-      "alertMutes": "Peredaman alert",
+-      "alertSubscribes": "Langganan alert",
+-      "objectExplorer": "Objek pemantauan",
+-      "recordingRules": "Recording rules"
+     },
+-    "collection": {
+-      "description": "Pengumpul data sumber terbuka serba satu",
+-      "footer": "Pengumpulan metrik dan log secara terpadu"
+-    },
+-    "infrastructure": {
+-      "components": "Komponen dasar",
+-      "microservice": "Mikroservis",
+-      "apiFunctions": "API dan fitur",
+-      "endpoints": "Klien",
+-      "publicCloud": "Awan publik",
+-      "privateCloud": "Awan privat",
+-      "containers": "Kontainer dan mesin virtual",
+-      "devices": "Perangkat",
+-      "network": "Jaringan"
++  },
++  matrix: {
++    observability: {
++      dashboard: 'Dasbor',
++      metricExplorer: 'Analisis metrik',
++      logExplorer: 'Analisis log',
++      alertRules: 'Aturan alert',
++      alertMutes: 'Peredaman alert',
++      alertSubscribes: 'Langganan alert',
++      objectExplorer: 'Objek pemantauan',
++      recordingRules: 'Recording rules',
+     },
+-    "notification": {
+-      "rules": {
+-        "title": "Aturan notifikasi",
+-        "description": "Perutean penugasan yang terperinci"
++    notification: {
++      rules: {
++        title: 'Aturan notifikasi',
++        description: 'Perutean penugasan yang terperinci',
+       },
+-      "templates": {
+-        "title": "Templat notifikasi",
+-        "description": "Gaya pesan yang seragam"
++      templates: {
++        title: 'Templat notifikasi',
++        description: 'Gaya pesan yang seragam',
+       },
+-      "channels": {
+-        "title": "Media notifikasi",
+-        "description": "Penyampaian lintas kanal"
++      channels: {
++        title: 'Media notifikasi',
++        description: 'Penyampaian lintas kanal',
++      },
++      users: {
++        title: 'Pengguna dan tim',
++        description: 'Manajemen organisasi penerima',
+       },
+-      "users": {
+-        "title": "Pengguna dan tim",
+-        "description": "Manajemen organisasi penerima"
+-      }
+     },
+-    "footnotes": {
+-      "scenario": [
+-        "Isolasi multipenyewa per grup bisnis",
+-        "Aturan alert · peredaman · langganan",
+-        "Analisis dibantu model bahasa besar"
+-      ],
+-      "observability": "Kemampuan platform observabilitas menyeluruh",
+-      "integration": "Sumber data sumber terbuka yang populer",
+-      "notification": [
+-        "Pusat notifikasi",
+-        "Notifikasi dan langganan"
+-      ]
+-    }
+   },
+-  "quickStart": {
+-    "title": "Memulai dengan cepat",
+-    "viewAll": "Lihat seluruh dokumentasi",
+-    "askAi": "Biar AI yang menjawab",
+-    "ingest": {
+-      "title": "Penyiapan terpadu",
+-      "description": "Selesaikan pemasangan dan penyiapan data dengan cepat",
+-      "links": [
+-        "Bagaimana cara memasang pengumpul Categraf?",
+-        "Bagaimana cara mengonfigurasi sumber data?"
+-      ]
++  quickStart: {
++    title: 'Memulai dengan cepat',
++    viewAll: 'Lihat seluruh dokumentasi',
++    askAi: 'Biar AI yang menjawab',
++    ingest: {
++      title: 'Penyiapan terpadu',
++      description: 'Selesaikan pemasangan dan penyiapan data dengan cepat',
++      links: ['Bagaimana cara memasang pengumpul Categraf?', 'Bagaimana cara mengonfigurasi sumber data?'],
++    },
++    observe: {
++      title: 'Observasi terpadu',
++      description: 'Analisis metrik dan log dalam satu tempat',
++      links: ['Bagaimana cara memvisualkan metrik bisnis di dasbor?', 'Bagaimana cara menulis kueri PromQL di analisis metrik?'],
+     },
+-    "observe": {
+-      "title": "Observasi terpadu",
+-      "description": "Analisis metrik dan log dalam satu tempat",
+-      "links": [
+-        "Bagaimana cara memvisualkan metrik bisnis di dasbor?",
+-        "Bagaimana cara menulis kueri PromQL di analisis metrik?"
+-      ]
++    alert: {
++      title: 'Tata kelola alert',
++      description: 'Konfigurasi aturan alert dan penyampaian notifikasi',
++      links: ['Bagaimana cara membuat aturan alert pertama saya?', 'Bagaimana cara menghubungkan pesan instan perusahaan untuk menerima alert?'],
+     },
+-    "alert": {
+-      "title": "Tata kelola alert",
+-      "description": "Konfigurasi aturan alert dan penyampaian notifikasi",
+-      "links": [
+-        "Bagaimana cara membuat aturan alert pertama saya?",
+-        "Bagaimana cara menghubungkan pesan instan perusahaan untuk menerima alert?"
+-      ]
++    ai: {
++      title: 'Kecerdasan AI',
++      description: 'Model bahasa besar dan agen',
++      links: ['Skill apa saja yang sudah ada di Nightingale?', 'Bagaimana cara memakai agen untuk menganalisis alert secara otomatis?'],
+     },
+-    "ai": {
+-      "title": "Kecerdasan AI",
+-      "description": "Model bahasa besar dan agen",
+-      "links": [
+-        "Skill apa saja yang sudah ada di Nightingale?",
+-        "Bagaimana cara memakai agen untuk menganalisis alert secara otomatis?"
+-      ]
+-    }
+   },
+-  "aiAssistant": {
+-    "title": "Asisten cerdas Nightingale AI",
+-    "description": "Berbasis model bahasa besar: jalankan operasi platform, kueri data, dan analisis akar masalah alert lewat bahasa sehari-hari.",
+-    "capabilities": [
+-      "Kueri bahasa sehari-hari",
+-      "Analisis akar masalah alert",
+-      "Pembuatan PromQL / LogQL",
+-      "Tanya jawab cerdas atas dokumentasi"
+-    ],
+-    "action": "Coba asisten AI sekarang"
+-  }
+ };
+ 
+ export default id_ID;
+diff --git a/src/pages/landing/locale/ja_JP.ts b/src/pages/landing/locale/ja_JP.ts
+index f155c7d..e1c11a6 100644
+--- a/src/pages/landing/locale/ja_JP.ts
++++ b/src/pages/landing/locale/ja_JP.ts
+@@ -1,5 +1,6 @@
+ const ja_JP = {
+-  pageTitle: 'Nightingale へようこそ',
++  pageTitle: 'ホーム',
++  shortcuts: 'よく使う機能',
+   onboarding: {
+     dismiss: '今後表示しない',
+     title: 'はじめに',
+@@ -22,31 +23,7 @@ const ja_JP = {
+       llm: { title: 'LLM を接続', desc: 'LLM を設定して AI アシスタントと分析を有効化' },
+     },
+   },
+-  hero: {
+-    badge: 'オープンソース · オールインワン監視/アラート',
+-    highlight: '監視をよりシンプルに、よりスマートに',
+-    description: 'メトリクス・ログ・トレースを統合収集/分析。アラート、ダッシュボード、AI アシスタントを標準搭載。クラウドネイティブ対応。',
+-    primaryAction: 'ドキュメント',
+-    secondaryAction: 'AI に質問',
+-  },
+   matrix: {
+-    headerKicker: '機能マトリクス',
+-    headerSubtitle: 'データ収集・統合から統一可観測・アラート通知まで、一体型可観測プラットフォームを構築',
+-    scenarioTag: 'シナリオ · 統一アラート',
+-    observabilityTag: 'プラットフォーム · 統一可観測',
+-    notificationTag: '到達 · 通知チャネル',
+-    collectionTag: 'データ · 統一収集',
+-    integrationTag: 'データ · 統一連携',
+-    integrationBrowseAll: '70+ の組み込み連携を見る',
+-    infrastructureTag: 'エンタープライズ基盤',
+-    dataIngestArrow: 'データ · 統一取込',
+-    alertEventArrow: 'アラート イベント',
+-    scenario: {
+-      businessGroups: { title: 'ビジネスグループ', description: 'マルチテナント / リソース分離' },
+-      alertGovernance: { title: 'アラートガバナンス', description: 'ルール · 抑制 · 購読' },
+-      eventHistory: { title: 'イベント履歴', description: '全イベントの追跡分析' },
+-      aiAssistant: { title: 'AI インテリジェンス', description: 'LLM によるインテリジェント機能' },
+-    },
+     observability: {
+       dashboard: 'ダッシュボード',
+       metricExplorer: 'メトリクス分析',
+@@ -57,33 +34,12 @@ const ja_JP = {
+       objectExplorer: '監視対象',
+       recordingRules: '記録ルール',
+     },
+-    collection: {
+-      description: 'オールインワン OSS コレクター',
+-      footer: 'metrics / logs を統一収集',
+-    },
+-    infrastructure: {
+-      components: 'コンポーネント',
+-      microservice: 'マイクロサービス',
+-      apiFunctions: 'API / 関数',
+-      endpoints: 'エンドポイント',
+-      publicCloud: 'パブリッククラウド',
+-      privateCloud: 'プライベートクラウド',
+-      containers: 'コンテナ / VM',
+-      devices: 'デバイス',
+-      network: 'ネットワーク',
+-    },
+     notification: {
+       rules: { title: '通知ルール', description: '精細なルーティング' },
+       templates: { title: '通知テンプレート', description: '統一メッセージスタイル' },
+       channels: { title: '通知チャネル', description: 'マルチチャネル到達' },
+       users: { title: 'ユーザーとチーム', description: '受信者管理' },
+     },
+-    footnotes: {
+-      scenario: ['マルチテナント業務グループ', 'ルール · 抑制 · 購読', 'LLM 支援の分析'],
+-      observability: '統合可観測プラットフォーム',
+-      integration: '主要 OSS データソース',
+-      notification: ['通知センター', '通知と購読'],
+-    },
+   },
+   quickStart: {
+     title: 'クイックスタート',
+@@ -110,12 +66,6 @@ const ja_JP = {
+       links: ['Nightingale にはどんな組み込みスキルがありますか？', 'エージェントでアラートを分析するには？'],
+     },
+   },
+-  aiAssistant: {
+-    title: 'Nightingale AI アシスタント',
+-    description: 'LLM により、自然言語による操作・データ照会・根本原因分析を実現します。',
+-    capabilities: ['自然言語クエリ', '根本原因分析', 'PromQL / LogQL 生成', 'ドキュメント Q&A'],
+-    action: 'AI アシスタントを試す',
+-  },
+ };
+ 
+ export default ja_JP;
+diff --git a/src/pages/landing/locale/ko_KR.ts b/src/pages/landing/locale/ko_KR.ts
+index 365bb50..6ae4f4e 100644
+--- a/src/pages/landing/locale/ko_KR.ts
++++ b/src/pages/landing/locale/ko_KR.ts
+@@ -1,199 +1,113 @@
+ const ko_KR = {
+-  "pageTitle": "Nightingale에 오신 것을 환영합니다",
+-  "onboarding": {
+-    "dismiss": "다시 표시하지 않기",
+-    "title": "시작 가이드",
+-    "subtitle": "이 단계들만 따라 하면 몇 분 안에 모니터링을 시작할 수 있습니다",
+-    "progress": "{{total}}단계 가운데 {{done}}단계 완료",
+-    "hostTrack": "호스트 모니터링 경로",
+-    "dataTrack": "데이터 연동 경로",
+-    "aiTrack": "AI 활용",
+-    "optional": "선택 사항",
+-    "steps": {
+-      "machine": {
+-        "title": "수집기를 설치해 호스트 연결",
+-        "desc": "호스트에 Categraf를 설치하면 머신이 장비 목록에 저절로 나타납니다"
++  pageTitle: '홈',
++  shortcuts: '빠른 접근',
++  onboarding: {
++    dismiss: '다시 표시하지 않기',
++    title: '시작 가이드',
++    subtitle: '이 단계들만 따라 하면 몇 분 안에 모니터링을 시작할 수 있습니다',
++    progress: '{{total}}단계 가운데 {{done}}단계 완료',
++    hostTrack: '호스트 모니터링 경로',
++    dataTrack: '데이터 연동 경로',
++    aiTrack: 'AI 활용',
++    optional: '선택 사항',
++    steps: {
++      machine: {
++        title: '수집기를 설치해 호스트 연결',
++        desc: '호스트에 Categraf를 설치하면 머신이 장비 목록에 저절로 나타납니다',
+       },
+-      "collectVerified": {
+-        "title": "수집을 설정하고 데이터 확인",
+-        "desc": "컴포넌트별로 Categraf 설정을 만들고 지표가 들어왔는지 확인합니다"
++      collectVerified: {
++        title: '수집을 설정하고 데이터 확인',
++        desc: '컴포넌트별로 Categraf 설정을 만들고 지표가 들어왔는지 확인합니다',
+       },
+-      "hostDashboard": {
+-        "title": "호스트 모니터링 대시보드 적용",
+-        "desc": "내장 호스트 대시보드를 한 번에 가져와 머신 데이터를 바로 확인합니다"
++      hostDashboard: {
++        title: '호스트 모니터링 대시보드 적용',
++        desc: '내장 호스트 대시보드를 한 번에 가져와 머신 데이터를 바로 확인합니다',
+       },
+-      "hostAlert": {
+-        "title": "호스트 알림 켜기",
+-        "desc": "내장 호스트 알림 규칙을 한 번에 가져와 켭니다"
++      hostAlert: {
++        title: '호스트 알림 켜기',
++        desc: '내장 호스트 알림 규칙을 한 번에 가져와 켭니다',
+       },
+-      "testDelivered": {
+-        "title": "테스트 알림 보내기",
+-        "desc": "시뮬레이션 이벤트로 통지가 실제로 도착하는지 확인합니다"
++      testDelivered: {
++        title: '테스트 알림 보내기',
++        desc: '시뮬레이션 이벤트로 통지가 실제로 도착하는지 확인합니다',
+       },
+-      "datasource": {
+-        "title": "데이터 소스 설정",
+-        "desc": "Prometheus, VictoriaMetrics 같은 데이터 소스를 연결합니다"
++      datasource: {
++        title: '데이터 소스 설정',
++        desc: 'Prometheus, VictoriaMetrics 같은 데이터 소스를 연결합니다',
+       },
+-      "dashboard": {
+-        "title": "대시보드 만들기",
+-        "desc": "관심 있는 지표를 대시보드로 시각화합니다"
++      dashboard: {
++        title: '대시보드 만들기',
++        desc: '관심 있는 지표를 대시보드로 시각화합니다',
+       },
+-      "alert": {
+-        "title": "알림 규칙 설정",
+-        "desc": "핵심 지표에 첫 알림 규칙을 만듭니다"
++      alert: {
++        title: '알림 규칙 설정',
++        desc: '핵심 지표에 첫 알림 규칙을 만듭니다',
+       },
+-      "notification": {
+-        "title": "통지 설정",
+-        "desc": "DingTalk나 이메일 같은 매체로 알림이 실제로 나가게 합니다"
++      notification: {
++        title: '통지 설정',
++        desc: 'DingTalk나 이메일 같은 매체로 알림이 실제로 나가게 합니다',
+       },
+-      "llm": {
+-        "title": "LLM 연결",
+-        "desc": "LLM을 설정해 AI 어시스턴트와 지능형 분석을 사용합니다"
+-      }
+-    }
+-  },
+-  "hero": {
+-    "badge": "오픈 소스 · 올인원 모니터링 및 알림 플랫폼",
+-    "highlight": "모니터링을 더 쉽고 똑똑하게",
+-    "description": "지표와 로그를 한곳에서 수집하고 분석하며, 알림 관리와 시각화 대시보드, 지능형 어시스턴트를 바로 쓸 수 있고 클라우드 네이티브 환경에도 잘 맞습니다.",
+-    "primaryAction": "문서 보기",
+-    "secondaryAction": "AI에게 묻기"
+-  },
+-  "matrix": {
+-    "headerKicker": "기능 한눈에 보기",
+-    "headerSubtitle": "데이터 수집과 통합부터 통합 관측과 통지까지 아우르는 관측 플랫폼",
+-    "scenarioTag": "시나리오 · 통합 알림",
+-    "observabilityTag": "플랫폼 · 통합 관측",
+-    "notificationTag": "전달 · 통지 매체",
+-    "collectionTag": "데이터 · 통합 수집",
+-    "integrationTag": "데이터 · 통합 연동",
+-    "integrationBrowseAll": "70개가 넘는 내장 통합 둘러보기",
+-    "infrastructureTag": "기업 서비스 인프라",
+-    "dataIngestArrow": "데이터 · 통합 연결",
+-    "alertEventArrow": "알림 이벤트",
+-    "scenario": {
+-      "businessGroups": {
+-        "title": "비즈니스 그룹",
+-        "description": "멀티테넌시와 리소스 격리"
+-      },
+-      "alertGovernance": {
+-        "title": "알림 관리",
+-        "description": "규칙 · 차단 · 구독"
++      llm: {
++        title: 'LLM 연결',
++        desc: 'LLM을 설정해 AI 어시스턴트와 지능형 분석을 사용합니다',
+       },
+-      "eventHistory": {
+-        "title": "지난 이벤트",
+-        "description": "전체 이벤트 회고 분석"
+-      },
+-      "aiAssistant": {
+-        "title": "AI 지능화",
+-        "description": "LLM으로 구현한 지능형 기능"
+-      }
+-    },
+-    "observability": {
+-      "dashboard": "대시보드",
+-      "metricExplorer": "지표 분석",
+-      "logExplorer": "로그 분석",
+-      "alertRules": "알림 규칙",
+-      "alertMutes": "알림 차단",
+-      "alertSubscribes": "알림 구독",
+-      "objectExplorer": "모니터링 대상",
+-      "recordingRules": "레코딩 규칙"
+     },
+-    "collection": {
+-      "description": "올인원 오픈 소스 수집기",
+-      "footer": "지표와 로그를 한 번에 수집"
+-    },
+-    "infrastructure": {
+-      "components": "기본 컴포넌트",
+-      "microservice": "마이크로서비스",
+-      "apiFunctions": "API와 기능",
+-      "endpoints": "클라이언트",
+-      "publicCloud": "퍼블릭 클라우드",
+-      "privateCloud": "프라이빗 클라우드",
+-      "containers": "컨테이너와 가상 머신",
+-      "devices": "장비",
+-      "network": "네트워크"
++  },
++  matrix: {
++    observability: {
++      dashboard: '대시보드',
++      metricExplorer: '지표 분석',
++      logExplorer: '로그 분석',
++      alertRules: '알림 규칙',
++      alertMutes: '알림 차단',
++      alertSubscribes: '알림 구독',
++      objectExplorer: '모니터링 대상',
++      recordingRules: '레코딩 규칙',
+     },
+-    "notification": {
+-      "rules": {
+-        "title": "통지 규칙",
+-        "description": "세밀한 배분 라우팅"
++    notification: {
++      rules: {
++        title: '통지 규칙',
++        description: '세밀한 배분 라우팅',
+       },
+-      "templates": {
+-        "title": "통지 템플릿",
+-        "description": "일관된 메시지 서식"
++      templates: {
++        title: '통지 템플릿',
++        description: '일관된 메시지 서식',
+       },
+-      "channels": {
+-        "title": "통지 매체",
+-        "description": "여러 채널로 전달"
++      channels: {
++        title: '통지 매체',
++        description: '여러 채널로 전달',
++      },
++      users: {
++        title: '사용자와 팀',
++        description: '수신자 조직 관리',
+       },
+-      "users": {
+-        "title": "사용자와 팀",
+-        "description": "수신자 조직 관리"
+-      }
+     },
+-    "footnotes": {
+-      "scenario": [
+-        "멀티테넌시와 비즈니스 그룹 격리",
+-        "알림 규칙 · 차단 · 구독",
+-        "대규모 언어 모델 기반 분석 지원"
+-      ],
+-      "observability": "통합 관측 플랫폼 기능",
+-      "integration": "널리 쓰이는 오픈 소스 데이터 소스",
+-      "notification": [
+-        "통지 센터",
+-        "통지와 구독"
+-      ]
+-    }
+   },
+-  "quickStart": {
+-    "title": "빠르게 시작하기",
+-    "viewAll": "전체 문서 보기",
+-    "askAi": "AI가 답해 드립니다",
+-    "ingest": {
+-      "title": "통합 연결",
+-      "description": "설치와 데이터 연결을 빠르게 마칩니다",
+-      "links": [
+-        "Categraf 수집기는 어떻게 설치하나요?",
+-        "데이터 소스는 어떻게 설정하나요?"
+-      ]
++  quickStart: {
++    title: '빠르게 시작하기',
++    viewAll: '전체 문서 보기',
++    askAi: 'AI가 답해 드립니다',
++    ingest: {
++      title: '통합 연결',
++      description: '설치와 데이터 연결을 빠르게 마칩니다',
++      links: ['Categraf 수집기는 어떻게 설치하나요?', '데이터 소스는 어떻게 설정하나요?'],
++    },
++    observe: {
++      title: '통합 관측',
++      description: '지표와 로그를 한곳에서 분석',
++      links: ['대시보드로 업무 지표를 어떻게 시각화하나요?', '지표 분석에서 PromQL 쿼리는 어떻게 작성하나요?'],
+     },
+-    "observe": {
+-      "title": "통합 관측",
+-      "description": "지표와 로그를 한곳에서 분석",
+-      "links": [
+-        "대시보드로 업무 지표를 어떻게 시각화하나요?",
+-        "지표 분석에서 PromQL 쿼리는 어떻게 작성하나요?"
+-      ]
++    alert: {
++      title: '알림 관리',
++      description: '알림 규칙 설정과 통지 전달',
++      links: ['첫 알림 규칙은 어떻게 만드나요?', '사내 메신저를 연결해 알림을 받으려면 어떻게 하나요?'],
+     },
+-    "alert": {
+-      "title": "알림 관리",
+-      "description": "알림 규칙 설정과 통지 전달",
+-      "links": [
+-        "첫 알림 규칙은 어떻게 만드나요?",
+-        "사내 메신저를 연결해 알림을 받으려면 어떻게 하나요?"
+-      ]
++    ai: {
++      title: 'AI 지능화',
++      description: 'LLM과 에이전트',
++      links: ['Nightingale에는 어떤 스킬이 들어 있나요?', '에이전트로 알림을 자동으로 분석하려면 어떻게 하나요?'],
+     },
+-    "ai": {
+-      "title": "AI 지능화",
+-      "description": "LLM과 에이전트",
+-      "links": [
+-        "Nightingale에는 어떤 스킬이 들어 있나요?",
+-        "에이전트로 알림을 자동으로 분석하려면 어떻게 하나요?"
+-      ]
+-    }
+   },
+-  "aiAssistant": {
+-    "title": "Nightingale AI 어시스턴트",
+-    "description": "대규모 언어 모델을 바탕으로 일상 언어만으로 플랫폼을 조작하고 데이터를 조회하며 알림의 근본 원인을 분석합니다.",
+-    "capabilities": [
+-      "일상 언어로 조회",
+-      "알림 근본 원인 분석",
+-      "PromQL / LogQL 생성",
+-      "문서 기반 질의응답"
+-    ],
+-    "action": "AI 어시스턴트 바로 써 보기"
+-  }
+ };
+ 
+ export default ko_KR;
+diff --git a/src/pages/landing/locale/pt_BR.ts b/src/pages/landing/locale/pt_BR.ts
+index 2850113..93179e5 100644
+--- a/src/pages/landing/locale/pt_BR.ts
++++ b/src/pages/landing/locale/pt_BR.ts
+@@ -1,199 +1,113 @@
+ const pt_BR = {
+-  "pageTitle": "Bem-vindo ao Nightingale",
+-  "onboarding": {
+-    "dismiss": "Não mostrar novamente",
+-    "title": "Primeiros passos",
+-    "subtitle": "Siga estes passos e coloque o monitoramento no ar em poucos minutos",
+-    "progress": "{{done}} de {{total}} concluídos",
+-    "hostTrack": "Trilha de monitoramento de hosts",
+-    "dataTrack": "Trilha de integração de dados",
+-    "aiTrack": "Inteligência",
+-    "optional": "Opcional",
+-    "steps": {
+-      "machine": {
+-        "title": "Instalar o coletor e integrar o host",
+-        "desc": "Instale o Categraf no host e a máquina aparecerá automaticamente na lista de dispositivos"
++  pageTitle: 'Início',
++  shortcuts: 'Acesso rápido',
++  onboarding: {
++    dismiss: 'Não mostrar novamente',
++    title: 'Primeiros passos',
++    subtitle: 'Siga estes passos e coloque o monitoramento no ar em poucos minutos',
++    progress: '{{done}} de {{total}} concluídos',
++    hostTrack: 'Trilha de monitoramento de hosts',
++    dataTrack: 'Trilha de integração de dados',
++    aiTrack: 'Inteligência',
++    optional: 'Opcional',
++    steps: {
++      machine: {
++        title: 'Instalar o coletor e integrar o host',
++        desc: 'Instale o Categraf no host e a máquina aparecerá automaticamente na lista de dispositivos',
+       },
+-      "collectVerified": {
+-        "title": "Configurar a coleta e validar os dados",
+-        "desc": "Gere a configuração do Categraf por componente e confirme que as métricas chegaram"
++      collectVerified: {
++        title: 'Configurar a coleta e validar os dados',
++        desc: 'Gere a configuração do Categraf por componente e confirme que as métricas chegaram',
+       },
+-      "hostDashboard": {
+-        "title": "Aplicar o dashboard de monitoramento de hosts",
+-        "desc": "Importe o dashboard interno de hosts com um clique e veja os dados das máquinas na hora"
++      hostDashboard: {
++        title: 'Aplicar o dashboard de monitoramento de hosts',
++        desc: 'Importe o dashboard interno de hosts com um clique e veja os dados das máquinas na hora',
+       },
+-      "hostAlert": {
+-        "title": "Ativar os alertas de host",
+-        "desc": "Importe e ative as regras internas de alerta de host com um clique"
++      hostAlert: {
++        title: 'Ativar os alertas de host',
++        desc: 'Importe e ative as regras internas de alerta de host com um clique',
+       },
+-      "testDelivered": {
+-        "title": "Enviar alerta de teste",
+-        "desc": "Use um evento simulado para confirmar que a notificação realmente chega até você"
++      testDelivered: {
++        title: 'Enviar alerta de teste',
++        desc: 'Use um evento simulado para confirmar que a notificação realmente chega até você',
+       },
+-      "datasource": {
+-        "title": "Configurar a fonte de dados",
+-        "desc": "Integre fontes de dados como Prometheus e VictoriaMetrics"
++      datasource: {
++        title: 'Configurar a fonte de dados',
++        desc: 'Integre fontes de dados como Prometheus e VictoriaMetrics',
+       },
+-      "dashboard": {
+-        "title": "Criar dashboard",
+-        "desc": "Transforme as métricas que importam em um dashboard"
++      dashboard: {
++        title: 'Criar dashboard',
++        desc: 'Transforme as métricas que importam em um dashboard',
+       },
+-      "alert": {
+-        "title": "Configurar regras de alerta",
+-        "desc": "Crie a primeira regra de alerta para uma métrica crítica"
++      alert: {
++        title: 'Configurar regras de alerta',
++        desc: 'Crie a primeira regra de alerta para uma métrica crítica',
+       },
+-      "notification": {
+-        "title": "Configurar notificações",
+-        "desc": "Faça o alerta sair de fato por DingTalk, e-mail ou outro meio"
++      notification: {
++        title: 'Configurar notificações',
++        desc: 'Faça o alerta sair de fato por DingTalk, e-mail ou outro meio',
+       },
+-      "llm": {
+-        "title": "Integrar um modelo de linguagem",
+-        "desc": "Configure um LLM para liberar o assistente de IA e a análise inteligente"
+-      }
+-    }
+-  },
+-  "hero": {
+-    "badge": "Código aberto · plataforma completa de monitoramento e alertas",
+-    "highlight": "Monitoramento mais simples e mais inteligente",
+-    "description": "Coleta e análise unificadas de métricas e logs, com governança de alertas, dashboards e assistente inteligente prontos para uso, e afinado com o mundo cloud native.",
+-    "primaryAction": "Ver a documentação",
+-    "secondaryAction": "Perguntar à IA"
+-  },
+-  "matrix": {
+-    "headerKicker": "Matriz de recursos",
+-    "headerSubtitle": "Da coleta e integração dos dados à observabilidade unificada e às notificações de alerta, uma plataforma de observabilidade completa",
+-    "scenarioTag": "Cenários · alertas unificados",
+-    "observabilityTag": "Plataforma · observabilidade unificada",
+-    "notificationTag": "Entrega · meios de notificação",
+-    "collectionTag": "Dados · coleta unificada",
+-    "integrationTag": "Dados · integração unificada",
+-    "integrationBrowseAll": "Explore mais de 70 integrações internas",
+-    "infrastructureTag": "Infraestrutura de serviços corporativos",
+-    "dataIngestArrow": "Dados · integração unificada",
+-    "alertEventArrow": "Eventos de alerta",
+-    "scenario": {
+-      "businessGroups": {
+-        "title": "Grupo de negócio",
+-        "description": "Multilocação e isolamento de recursos"
+-      },
+-      "alertGovernance": {
+-        "title": "Governança de alertas",
+-        "description": "Regras · silenciamento · assinaturas"
++      llm: {
++        title: 'Integrar um modelo de linguagem',
++        desc: 'Configure um LLM para liberar o assistente de IA e a análise inteligente',
+       },
+-      "eventHistory": {
+-        "title": "Eventos históricos",
+-        "description": "Análise retrospectiva de todos os eventos"
+-      },
+-      "aiAssistant": {
+-        "title": "Inteligência artificial",
+-        "description": "Recursos inteligentes movidos por modelos de linguagem"
+-      }
+-    },
+-    "observability": {
+-      "dashboard": "Dashboard",
+-      "metricExplorer": "Análise de métricas",
+-      "logExplorer": "Análise de logs",
+-      "alertRules": "Regra de alerta",
+-      "alertMutes": "Silenciamento de alertas",
+-      "alertSubscribes": "Assinatura de alertas",
+-      "objectExplorer": "Objetos monitorados",
+-      "recordingRules": "Regras de registro"
+     },
+-    "collection": {
+-      "description": "Coletor de código aberto tudo em um",
+-      "footer": "Coleta unificada de métricas e logs"
+-    },
+-    "infrastructure": {
+-      "components": "Componentes de base",
+-      "microservice": "Microsserviços",
+-      "apiFunctions": "APIs e funcionalidades",
+-      "endpoints": "Clientes",
+-      "publicCloud": "Nuvem pública",
+-      "privateCloud": "Nuvem privada",
+-      "containers": "Contêineres e máquinas virtuais",
+-      "devices": "Dispositivos",
+-      "network": "Rede"
++  },
++  matrix: {
++    observability: {
++      dashboard: 'Dashboard',
++      metricExplorer: 'Análise de métricas',
++      logExplorer: 'Análise de logs',
++      alertRules: 'Regra de alerta',
++      alertMutes: 'Silenciamento de alertas',
++      alertSubscribes: 'Assinatura de alertas',
++      objectExplorer: 'Objetos monitorados',
++      recordingRules: 'Regras de registro',
+     },
+-    "notification": {
+-      "rules": {
+-        "title": "Regra de notificação",
+-        "description": "Roteamento e distribuição refinados"
++    notification: {
++      rules: {
++        title: 'Regra de notificação',
++        description: 'Roteamento e distribuição refinados',
+       },
+-      "templates": {
+-        "title": "Modelos de notificação",
+-        "description": "Formato de mensagem unificado"
++      templates: {
++        title: 'Modelos de notificação',
++        description: 'Formato de mensagem unificado',
+       },
+-      "channels": {
+-        "title": "Meios de notificação",
+-        "description": "Entrega por vários canais"
++      channels: {
++        title: 'Meios de notificação',
++        description: 'Entrega por vários canais',
++      },
++      users: {
++        title: 'Usuários e equipes',
++        description: 'Gestão dos destinatários',
+       },
+-      "users": {
+-        "title": "Usuários e equipes",
+-        "description": "Gestão dos destinatários"
+-      }
+     },
+-    "footnotes": {
+-      "scenario": [
+-        "Isolamento multilocação por grupo de negócio",
+-        "Regras de alerta · silenciamento · assinaturas",
+-        "Análise assistida por modelos de linguagem"
+-      ],
+-      "observability": "Recursos de uma plataforma de observabilidade completa",
+-      "integration": "Principais fontes de dados de código aberto",
+-      "notification": [
+-        "Central de notificações",
+-        "Notificações e assinaturas"
+-      ]
+-    }
+   },
+-  "quickStart": {
+-    "title": "Comece rápido",
+-    "viewAll": "Ver toda a documentação",
+-    "askAi": "Deixe a IA responder",
+-    "ingest": {
+-      "title": "Integração unificada",
+-      "description": "Implante e integre os dados rapidamente",
+-      "links": [
+-        "Como instalar o coletor Categraf?",
+-        "Como configurar uma fonte de dados?"
+-      ]
++  quickStart: {
++    title: 'Comece rápido',
++    viewAll: 'Ver toda a documentação',
++    askAi: 'Deixe a IA responder',
++    ingest: {
++      title: 'Integração unificada',
++      description: 'Implante e integre os dados rapidamente',
++      links: ['Como instalar o coletor Categraf?', 'Como configurar uma fonte de dados?'],
++    },
++    observe: {
++      title: 'Observabilidade unificada',
++      description: 'Análise integrada de métricas e logs',
++      links: ['Como visualizar métricas de negócio em um dashboard?', 'Como escrever consultas PromQL na análise de métricas?'],
+     },
+-    "observe": {
+-      "title": "Observabilidade unificada",
+-      "description": "Análise integrada de métricas e logs",
+-      "links": [
+-        "Como visualizar métricas de negócio em um dashboard?",
+-        "Como escrever consultas PromQL na análise de métricas?"
+-      ]
++    alert: {
++      title: 'Governança de alertas',
++      description: 'Configuração das regras de alerta e entrega das notificações',
++      links: ['Como configurar minha primeira regra de alerta?', 'Como integrar o mensageiro corporativo para receber alertas?'],
+     },
+-    "alert": {
+-      "title": "Governança de alertas",
+-      "description": "Configuração das regras de alerta e entrega das notificações",
+-      "links": [
+-        "Como configurar minha primeira regra de alerta?",
+-        "Como integrar o mensageiro corporativo para receber alertas?"
+-      ]
++    ai: {
++      title: 'Inteligência artificial',
++      description: 'Modelos de linguagem e agentes',
++      links: ['Quais skills o Nightingale já traz?', 'Como usar um agente para analisar alertas automaticamente?'],
+     },
+-    "ai": {
+-      "title": "Inteligência artificial",
+-      "description": "Modelos de linguagem e agentes",
+-      "links": [
+-        "Quais skills o Nightingale já traz?",
+-        "Como usar um agente para analisar alertas automaticamente?"
+-      ]
+-    }
+   },
+-  "aiAssistant": {
+-    "title": "Assistente de IA do Nightingale",
+-    "description": "Com modelos de linguagem, opere a plataforma, consulte dados e investigue a causa raiz dos alertas em linguagem natural.",
+-    "capabilities": [
+-      "Consulta em linguagem natural",
+-      "Análise de causa raiz de alertas",
+-      "Geração de PromQL / LogQL",
+-      "Perguntas e respostas sobre a documentação"
+-    ],
+-    "action": "Experimente o assistente de IA"
+-  }
+ };
+ 
+ export default pt_BR;
+diff --git a/src/pages/landing/locale/ru_RU.ts b/src/pages/landing/locale/ru_RU.ts
+index eaf0d8b..b27ff9c 100644
+--- a/src/pages/landing/locale/ru_RU.ts
++++ b/src/pages/landing/locale/ru_RU.ts
+@@ -1,5 +1,6 @@
+ const ru_RU = {
+-  pageTitle: 'Добро пожаловать в Nightingale',
++  pageTitle: 'Главная',
++  shortcuts: 'Быстрый доступ',
+   onboarding: {
+     dismiss: 'Больше не показывать',
+     title: 'Начало работы',
+@@ -22,31 +23,7 @@ const ru_RU = {
+       llm: { title: 'Подключите LLM', desc: 'Настройте LLM, чтобы включить AI-ассистента и анализ' },
+     },
+   },
+-  hero: {
+-    badge: 'Open Source · Платформа мониторинга и алертинга',
+-    highlight: 'Мониторинг — проще и умнее',
+-    description: 'Единая ингестия и анализ метрик, логов и трейсов. Алертинг, дашборды и AI-ассистент из коробки. Cloud-native.',
+-    primaryAction: 'Документация',
+-    secondaryAction: 'Спросить AI',
+-  },
+   matrix: {
+-    headerKicker: 'Матрица возможностей',
+-    headerSubtitle: 'От сбора и интеграции данных до единого наблюдения и уведомлений — интегрированная платформа наблюдаемости',
+-    scenarioTag: 'Сценарии · Единый алертинг',
+-    observabilityTag: 'Платформа · Единая наблюдаемость',
+-    notificationTag: 'Доставка · Каналы уведомлений',
+-    collectionTag: 'Данные · Единый сбор',
+-    integrationTag: 'Данные · Единая интеграция',
+-    integrationBrowseAll: '70+ встроенных интеграций',
+-    infrastructureTag: 'Корпоративная инфраструктура',
+-    dataIngestArrow: 'Данные · Единая ингестия',
+-    alertEventArrow: 'События алертов',
+-    scenario: {
+-      businessGroups: { title: 'Бизнес-группы', description: 'Мультитенантность и изоляция' },
+-      alertGovernance: { title: 'Управление алертами', description: 'Правила · Молчание · Подписки' },
+-      eventHistory: { title: 'История событий', description: 'Полный ретроспективный анализ' },
+-      aiAssistant: { title: 'AI-интеллект', description: 'Интеллект на базе LLM' },
+-    },
+     observability: {
+       dashboard: 'Дашборды',
+       metricExplorer: 'Анализ метрик',
+@@ -57,33 +34,12 @@ const ru_RU = {
+       objectExplorer: 'Объекты мониторинга',
+       recordingRules: 'Recording rules',
+     },
+-    collection: {
+-      description: 'Универсальный OSS-коллектор',
+-      footer: 'Единый сбор metrics / logs',
+-    },
+-    infrastructure: {
+-      components: 'Компоненты',
+-      microservice: 'Микросервисы',
+-      apiFunctions: 'API / функции',
+-      endpoints: 'Эндпоинты',
+-      publicCloud: 'Публичные облака',
+-      privateCloud: 'Частные облака',
+-      containers: 'Контейнеры / ВМ',
+-      devices: 'Устройства',
+-      network: 'Сеть',
+-    },
+     notification: {
+       rules: { title: 'Правила уведомлений', description: 'Точная маршрутизация' },
+       templates: { title: 'Шаблоны', description: 'Единый стиль сообщений' },
+       channels: { title: 'Каналы', description: 'Мульти-канальная доставка' },
+       users: { title: 'Пользователи и команды', description: 'Управление получателями' },
+     },
+-    footnotes: {
+-      scenario: ['Мультитенантные бизнес-группы', 'Правила · Заглушки · Подписки', 'LLM-аналитика'],
+-      observability: 'Единая платформа наблюдаемости',
+-      integration: 'Популярные OSS источники данных',
+-      notification: ['Центр уведомлений', 'Уведомления и подписки'],
+-    },
+   },
+   quickStart: {
+     title: 'Быстрый старт',
+@@ -110,12 +66,6 @@ const ru_RU = {
+       links: ['Какие встроенные навыки есть у Nightingale?', 'Как использовать агентов для анализа алертов?'],
+     },
+   },
+-  aiAssistant: {
+-    title: 'AI-ассистент Nightingale',
+-    description: 'На базе LLM — управляйте платформой и анализируйте инциденты на естественном языке.',
+-    capabilities: ['Запросы на естественном языке', 'Анализ корневых причин', 'Генерация PromQL / LogQL', 'Q&A по документации'],
+-    action: 'Открыть AI-ассистента',
+-  },
+ };
+ 
+ export default ru_RU;
+diff --git a/src/pages/landing/locale/zh_CN.ts b/src/pages/landing/locale/zh_CN.ts
+index 43c30af..1b5752e 100644
+--- a/src/pages/landing/locale/zh_CN.ts
++++ b/src/pages/landing/locale/zh_CN.ts
+@@ -1,5 +1,6 @@
+ const zh_CN = {
+-  pageTitle: '欢迎使用 Nightingale',
++  pageTitle: '首页',
++  shortcuts: '常用功能',
+   onboarding: {
+     dismiss: '不再显示',
+     title: '新手引导',
+@@ -22,43 +23,7 @@ const zh_CN = {
+       llm: { title: '接入大模型', desc: '配置 LLM，解锁 AI 助手与智能分析' },
+     },
+   },
+-  hero: {
+-    badge: '开源 · 一站式监控告警平台',
+-    highlight: '让监控更简单、更智能',
+-    description: '指标 · 日志一体化采集与分析，告警治理、可视化大盘、智能助手开箱即用，云原生友好。',
+-    primaryAction: '查看文档',
+-    secondaryAction: '我要问 AI',
+-  },
+   matrix: {
+-    headerKicker: '功能矩阵',
+-    headerSubtitle: '从数据采集、集成到统一观测与告警通知，构建一体化可观测平台',
+-    scenarioTag: '场景 · 统一告警',
+-    observabilityTag: '平台 · 统一观测',
+-    notificationTag: '触达 · 通知媒介',
+-    collectionTag: '数据 · 统一采集',
+-    integrationTag: '数据 · 统一集成',
+-    integrationBrowseAll: '浏览 70+ 内置集成',
+-    infrastructureTag: '企业服务基础设施',
+-    dataIngestArrow: '数据 · 统一接入',
+-    alertEventArrow: '告警事件',
+-    scenario: {
+-      businessGroups: {
+-        title: '业务组',
+-        description: '多租户与资源隔离',
+-      },
+-      alertGovernance: {
+-        title: '告警治理',
+-        description: '规则 · 屏蔽 · 订阅',
+-      },
+-      eventHistory: {
+-        title: '历史事件',
+-        description: '全量事件回溯分析',
+-      },
+-      aiAssistant: {
+-        title: 'AI 智能化',
+-        description: '大模型驱动的智能化能力',
+-      },
+-    },
+     observability: {
+       dashboard: '仪表盘',
+       metricExplorer: '指标分析',
+@@ -69,33 +34,12 @@ const zh_CN = {
+       objectExplorer: '监控对象',
+       recordingRules: '记录规则',
+     },
+-    collection: {
+-      description: 'all-in-one 开源采集器',
+-      footer: '统一采集 metrics / logs',
+-    },
+-    infrastructure: {
+-      components: '基础组件',
+-      microservice: '微服务',
+-      apiFunctions: '接口/功能',
+-      endpoints: '端',
+-      publicCloud: '公有云',
+-      privateCloud: '私有云',
+-      containers: '容器/虚机',
+-      devices: '设备',
+-      network: '网络',
+-    },
+     notification: {
+       rules: { title: '通知规则', description: '精细化分派路由' },
+       templates: { title: '通知模板', description: '统一消息样式' },
+       channels: { title: '通知媒介', description: '多渠道触达' },
+       users: { title: '用户与团队', description: '接收人组织管理' },
+     },
+-    footnotes: {
+-      scenario: ['多租户业务组隔离', '告警规则 · 屏蔽 · 订阅', 'AI 大模型辅助分析'],
+-      observability: '一体化可观测平台能力',
+-      integration: '主流开源数据源',
+-      notification: ['通知中心', '通知与订阅'],
+-    },
+   },
+   quickStart: {
+     title: '快速上手',
+@@ -122,12 +66,6 @@ const zh_CN = {
+       links: ['夜莺有哪些内置技能？', '如何使用 Agent 自动分析告警？'],
+     },
+   },
+-  aiAssistant: {
+-    title: 'Nightingale AI 智能助手',
+-    description: '基于大语言模型，自然语言完成平台操作、查询数据、分析告警根因。',
+-    capabilities: ['自然语言查询', '告警根因分析', 'PromQL / LogQL 生成', '文档智能问答'],
+-    action: '立即体验 AI 助手',
+-  },
+ };
+ 
+ export default zh_CN;
+diff --git a/src/pages/landing/locale/zh_HK.ts b/src/pages/landing/locale/zh_HK.ts
+index 9f11ab6..0f65c14 100644
+--- a/src/pages/landing/locale/zh_HK.ts
++++ b/src/pages/landing/locale/zh_HK.ts
+@@ -1,5 +1,6 @@
+ const zh_HK = {
+-  pageTitle: '歡迎使用 Nightingale',
++  pageTitle: '首頁',
++  shortcuts: '常用功能',
+   onboarding: {
+     dismiss: '不再顯示',
+     title: '新手引導',
+@@ -22,31 +23,7 @@ const zh_HK = {
+       llm: { title: '接入大模型', desc: '配置 LLM，解鎖 AI 助手與智能分析' },
+     },
+   },
+-  hero: {
+-    badge: '開源 · 一站式監控告警平台',
+-    highlight: '讓監控更簡單、更智慧',
+-    description: '指標 · 日誌一體化採集與分析，告警治理、可視化大盤、智慧助手開箱即用，雲原生友好。',
+-    primaryAction: '查看文檔',
+-    secondaryAction: '我要問 AI',
+-  },
+   matrix: {
+-    headerKicker: '功能矩陣',
+-    headerSubtitle: '從數據採集、集成到統一觀測與告警通知，構建一體化可觀測平台',
+-    scenarioTag: '場景 · 統一告警',
+-    observabilityTag: '平台 · 統一觀測',
+-    notificationTag: '觸達 · 通知媒介',
+-    collectionTag: '數據 · 統一採集',
+-    integrationTag: '數據 · 統一集成',
+-    integrationBrowseAll: '瀏覽 70+ 內置集成',
+-    infrastructureTag: '企業服務基礎設施',
+-    dataIngestArrow: '數據 · 統一接入',
+-    alertEventArrow: '告警事件',
+-    scenario: {
+-      businessGroups: { title: '業務組', description: '多租戶與資源隔離' },
+-      alertGovernance: { title: '告警治理', description: '規則 · 遮蔽 · 訂閱' },
+-      eventHistory: { title: '歷史事件', description: '全量事件回溯分析' },
+-      aiAssistant: { title: 'AI 智慧化', description: '大模型驅動的智慧化能力' },
+-    },
+     observability: {
+       dashboard: '儀表盤',
+       metricExplorer: '指標分析',
+@@ -57,33 +34,12 @@ const zh_HK = {
+       objectExplorer: '監控對象',
+       recordingRules: '記錄規則',
+     },
+-    collection: {
+-      description: 'all-in-one 開源採集器',
+-      footer: '統一採集 metrics / logs',
+-    },
+-    infrastructure: {
+-      components: '基礎組件',
+-      microservice: '微服務',
+-      apiFunctions: '介面/功能',
+-      endpoints: '端',
+-      publicCloud: '公有雲',
+-      privateCloud: '私有雲',
+-      containers: '容器/虛機',
+-      devices: '設備',
+-      network: '網路',
+-    },
+     notification: {
+       rules: { title: '通知規則', description: '精細化分派路由' },
+       templates: { title: '通知模板', description: '統一訊息樣式' },
+       channels: { title: '通知媒介', description: '多渠道觸達' },
+       users: { title: '用戶與團隊', description: '接收人組織管理' },
+     },
+-    footnotes: {
+-      scenario: ['多租戶業務組隔離', '告警規則 · 屏蔽 · 訂閱', 'AI 大模型輔助分析'],
+-      observability: '一體化可觀測平台能力',
+-      integration: '主流開源數據源',
+-      notification: ['通知中心', '通知與訂閱'],
+-    },
+   },
+   quickStart: {
+     title: '快速上手',
+@@ -110,12 +66,6 @@ const zh_HK = {
+       links: ['夜鶯有哪些內置技能？', '如何使用 Agent 自動分析告警？'],
+     },
+   },
+-  aiAssistant: {
+-    title: 'Nightingale AI 智慧助手',
+-    description: '基於大語言模型，自然語言完成平台操作、查詢數據、分析告警根因。',
+-    capabilities: ['自然語言查詢', '告警根因分析', 'PromQL / LogQL 生成', '文檔智慧問答'],
+-    action: '立即體驗 AI 助手',
+-  },
+ };
+ 
+ export default zh_HK;
+diff --git a/src/pages/login/index.tsx b/src/pages/login/index.tsx
+index 71e0db4..57d3b60 100644
+--- a/src/pages/login/index.tsx
++++ b/src/pages/login/index.tsx
+@@ -206,9 +206,6 @@ export default function Login() {
+ 
+   return (
+     <div className='login-warp'>
+-      <div className='banner integration'>
+-        <img src={'/image/login-dashboard.svg'} style={{ margin: '0 60px', zIndex: 5, width: 632 }}></img>
+-      </div>
+       <div className='login-panel'>
+         <div className='login-main  integration'>
+           <div className='login-title'>
+diff --git a/src/pages/login/login.less b/src/pages/login/login.less
+index e46709e..4553c3c 100644
+--- a/src/pages/login/login.less
++++ b/src/pages/login/login.less
+@@ -1,208 +1,53 @@
+ .login-warp {
+-  height: 100%;
++  min-height: 100%;
+   width: 100%;
+-  position: absolute;
+   display: flex;
+   justify-content: center;
+   align-items: center;
+-  background-image: linear-gradient(212deg, #9c52ff 0%, #694df4 36%, #6a4df4 76%, #a343f5 100%);
+-  .left-top-bg {
+-    position: absolute;
+-    top: 0px;
+-    left: 0px;
+-    width: 600px;
+-  }
+-  .right-bottom-bg {
+-    position: absolute;
+-    bottom: 0px;
+-    right: 0px;
+-    width: 632px;
+-  }
+-  .logo.integration {
+-    display: block;
+-    left: 100px;
+-    top: 62px;
+-    width: 135px;
+-    position: absolute;
+-    cursor: pointer;
+-    &.slim {
+-      display: none;
+-    }
+-  }
+-  .login-home {
+-    position: absolute;
+-    right: 100px;
+-    top: 62px;
+-    width: 40px;
+-  }
+-  .login-message {
+-    position: absolute;
+-    right: 164px;
+-    top: 62px;
+-    width: 40px;
+-    cursor: pointer;
+-  }
+-  .banner {
+-    &.integration {
+-      background-image: linear-gradient(212deg, #9c52ff 0%, #694df4 36%, #6a4df4 76%, #a343f5 100%);
+-      display: flex;
+-      width: 900px;
+-      justify-content: space-around;
+-      .banner-logo img {
+-        width: 180px;
+-        margin: 62px 0 150px 100px;
+-      }
+-      .banner-image {
+-        display: flex;
+-        width: 100%;
+-        justify-content: center;
+-        img {
+-          display: block;
+-          z-index: 5;
+-          width: 60%;
+-          min-width: 600px;
+-        }
+-      }
+-    }
+-    flex: 1;
+-    background: rgb(20, 22, 49);
+-    width: 720px;
+-    height: 100%;
+-    .banner-bg {
+-      background-image: url(https://img-hxy021.didistatic.com/static/didiyun_operation/do1_U8kKJ97uhrEQVrYc6p6u);
+-      background-position: center center;
+-      background-size: cover;
+-      background-repeat: no-repeat;
+-      justify-content: center;
+-      height: 100%;
+-      .logo {
+-        position: absolute;
+-        top: 32px;
+-        left: 32px;
+-      }
+-      .name {
+-        position: absolute;
+-        top: 35px;
+-        left: 76px;
+-        font-size: @baseFontSizeMiddle;
+-        color: @colorWhite;
+-      }
+-    }
+-  }
++  padding: 32px 24px;
++  background: var(--fc-fill-1);
++
+   .login-panel {
+-    height: 100%;
+-    // width: 100%;
+-    display: flex;
+-    justify-content: center;
+-    align-items: center;
+-    background-color: var(--fc-fill-2);
+-    .login-main {
+-      &.integration {
+-        z-index: 5;
+-        margin-bottom: 35px;
+-        .login-title {
+-          text-align: center;
+-          width: 80%;
+-        }
+-        .ant-form-item {
+-          margin-bottom: 24px;
+-        }
+-        .ant-form-item-label > label {
+-          font-size: 16px;
+-        }
+-        input {
+-          font-size: 14px;
+-        }
+-        .ant-btn {
+-          font-size: 16px;
+-          background: linear-gradient(to right, #8874c0, #6c53b1);
+-        }
+-      }
+-      width: 600px;
+-      padding: 50px;
+-      .login-title {
+-        font-size: 30px;
+-        margin-bottom: 40px;
+-        color: var(--fc-text-2);
+-      }
+-      .ant-form-vertical {
+-        width: 80%;
+-        .ant-input-affix-wrapper {
+-          height: 36px;
+-          line-height: 36px;
+-          background: transparent;
+-          font-size: 14px;
+-          color: var(--fc-text-2);
+-        }
+-        .ant-input {
+-          background: transparent;
+-          color: var(--fc-text-2);
+-        }
+-        .ant-form-item-explain.ant-form-item-explain-error {
+-          margin-left: 20px;
+-        }
+-        .ant-btn {
+-          width: 100%;
+-          height: 40px;
+-        }
+-      }
+-    }
+-  }
+-  
+-  @media screen and (max-width: 1070px) {
+-    .banner {
+-      display: none;
+-      &.integration {
+-        display: none;
+-      }
+-    }
+-    .login-panel{
++    width: 100%;
++    max-width: 440px;
++    border: 1px solid var(--fc-border-color);
++    border-radius: 8px;
++    background: var(--fc-fill-2);
++  }
++
++  .login-main {
++    padding: 32px;
++
++    .login-title {
++      text-align: center;
++      margin-bottom: 32px;
++    }
++
++    .ant-form-item {
++      margin-bottom: 24px;
++    }
++
++    .ant-input-affix-wrapper {
++      min-height: 36px;
++      background: transparent;
++    }
++
++    .ant-input {
++      background: transparent;
++      color: var(--fc-text-2);
++    }
++
++    .ant-form-vertical .ant-btn {
+       width: 100%;
+-    }
+-    .logo.integration {
+-      display: none;
+-      left: 50px;
+-      &.slim {
+-        display: block;
+-      }
+-    }
+-    .login-home {
+-      position: absolute;
+-      right: 108px;
+-      top: 62px;
+-      width: 40px;
+-    }
+-    .login-message {
+-      position: absolute;
+-      right: 50px;
+-      top: 62px;
+-      width: 40px;
+-      cursor: pointer;
+-    }
+-    .login-title-sub {
+-      font-size: 20px;
++      height: 40px;
+     }
+   }
+-  @media screen and (max-width: 600px) {
+-    .left-top-bg {
+-      width: 100%;
+-    }
+-    .right-bottom-bg {
+-      width: 100%;
+-    }
+-    .login-panel {
+-      width: 100%;
+-    }
++
++  @media (max-width: 480px) {
++    padding: 24px 16px;
++
+     .login-main {
+-      width: 100%;
+-      &.integration {
+-        .login-title {
+-          width: 100% !important;
+-        }
+-        .ant-form-vertical {
+-          width: 100%;
+-        }
+-      }
++      padding: 24px;
+     }
+   }
+-}
+\ No newline at end of file
++}
 diff --git a/src/pages/targets/TargetMetaDrawer/index.test.tsx b/src/pages/targets/TargetMetaDrawer/index.test.tsx
 index da6b34a..0542595 100644
 --- a/src/pages/targets/TargetMetaDrawer/index.test.tsx
@@ -4383,6 +8419,170 @@ index 097d6a9..43fe3b2 100644
            <Route exact path='/system/version' component={Version} />
            <Route exact path='/system/alerting-engines' component={Servers} />
            <Route exact path='/datasources' component={Datasource} />
+diff --git a/src/utils/flashcatFrom.test.ts b/src/utils/flashcatFrom.test.ts
+index bdd91ae..5eb2c5f 100644
+--- a/src/utils/flashcatFrom.test.ts
++++ b/src/utils/flashcatFrom.test.ts
+@@ -17,31 +17,25 @@ afterAll(() => {
+ });
+ 
+ describe('withFlashcatFrom', () => {
+-  it('appends from=n9e-user to flashcat.cloud and console links', () => {
+-    expect(withFlashcatFrom('https://flashcat.cloud')).toBe('https://flashcat.cloud/?from=n9e-user');
+-    expect(withFlashcatFrom('https://flashcat.cloud/product/flashduty/')).toBe('https://flashcat.cloud/product/flashduty/?from=n9e-user');
+-    expect(withFlashcatFrom('https://console.flashcat.cloud/settings/source/alert/add/n9e')).toBe(
+-      'https://console.flashcat.cloud/settings/source/alert/add/n9e?from=n9e-user',
+-    );
++  it('keeps vendor links unchanged', () => {
++    expect(withFlashcatFrom('https://flashcat.cloud')).toBe('https://flashcat.cloud');
++    expect(withFlashcatFrom('https://flashcat.cloud/product/flashduty/')).toBe('https://flashcat.cloud/product/flashduty/');
++    expect(withFlashcatFrom('https://console.flashcat.cloud/settings/source/alert/add/n9e')).toBe('https://console.flashcat.cloud/settings/source/alert/add/n9e');
+   });
+ 
+   it('preserves existing query and hash', () => {
+-    expect(withFlashcatFrom('https://flashcat.cloud/media/?type=夜莺监控&source=abc')).toBe(
+-      'https://flashcat.cloud/media/?type=夜莺监控&source=abc&from=n9e-user',
+-    );
++    expect(withFlashcatFrom('https://flashcat.cloud/media/?type=夜莺监控&source=abc')).toBe('https://flashcat.cloud/media/?type=夜莺监控&source=abc');
+     expect(withFlashcatFrom('https://flashcat.cloud/docs/content/flashcat/log/xx/?onlyContent&theme=dark#2-时间宏')).toBe(
+-      'https://flashcat.cloud/docs/content/flashcat/log/xx/?onlyContent&theme=dark&from=n9e-user#2-时间宏',
++      'https://flashcat.cloud/docs/content/flashcat/log/xx/?onlyContent&theme=dark#2-时间宏',
+     );
+     expect(withFlashcatFrom('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/ad-hoc/#step1')).toBe(
+-      'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/ad-hoc/?from=n9e-user#step1',
++      'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/ad-hoc/#step1',
+     );
+   });
+ 
+-  it('appends from=v9-n9e-user to n9e.github.io links', () => {
+-    expect(withFlashcatFrom('https://n9e.github.io/')).toBe('https://n9e.github.io/?from=v9-n9e-user');
+-    expect(withFlashcatFrom('https://n9e.github.io/docs/security/sso?onlyContent&theme=dark#cas')).toBe(
+-      'https://n9e.github.io/docs/security/sso?onlyContent&theme=dark&from=v9-n9e-user#cas',
+-    );
++  it('keeps documentation links unchanged', () => {
++    expect(withFlashcatFrom('https://n9e.github.io/')).toBe('https://n9e.github.io/');
++    expect(withFlashcatFrom('https://n9e.github.io/docs/security/sso?onlyContent&theme=dark#cas')).toBe('https://n9e.github.io/docs/security/sso?onlyContent&theme=dark#cas');
+   });
+ 
+   it('keeps links that already carry a from param', () => {
+@@ -56,12 +50,12 @@ describe('withFlashcatFrom', () => {
+ });
+ 
+ describe('initFlashcatFrom', () => {
+-  it('rewrites anchor href on click before navigation', () => {
++  it('does not add referral parameters on navigation', () => {
+     initFlashcatFrom();
+     const link = { href: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/prologue/introduction/', dataset: {} as Record<string, string> };
+     const event = { target: { closest: () => link } };
+     listeners.click(event);
+-    expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/prologue/introduction/?from=n9e-user');
++    expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/prologue/introduction/');
+   });
+ 
+   it('redirects mapped docs to n9e.github.io for non-Chinese languages', () => {
+@@ -69,12 +63,12 @@ describe('initFlashcatFrom', () => {
+     initFlashcatFrom({ getLanguage: () => language });
+     const link = { href: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines_en/', dataset: {} as Record<string, string> };
+     listeners.click({ target: { closest: () => link } });
+-    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines?from=v9-n9e-user');
++    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines');
+ 
+     language = 'zh_CN';
+     const zhLink = { href: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/', dataset: {} as Record<string, string> };
+     listeners.click({ target: { closest: () => zhLink } });
+-    expect(zhLink.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/?from=n9e-user');
++    expect(zhLink.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/');
+   });
+ 
+   it('restores the original doc link after switching back to Chinese', () => {
+@@ -83,15 +77,15 @@ describe('initFlashcatFrom', () => {
+     const original = 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/';
+     const link = { href: original, dataset: {} as Record<string, string> };
+     listeners.click({ target: { closest: () => link } });
+-    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines?from=v9-n9e-user');
++    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines');
+ 
+     language = 'zh_CN';
+     listeners.click({ target: { closest: () => link } });
+-    expect(link.href).toBe(`${original}?from=n9e-user`);
++    expect(link.href).toBe(original);
+ 
+     language = 'en_US';
+     listeners.click({ target: { closest: () => link } });
+-    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines?from=v9-n9e-user');
++    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines');
+   });
+ 
+   it('treats an href updated by React as the new original', () => {
+@@ -100,14 +94,14 @@ describe('initFlashcatFrom', () => {
+     listeners.click({ target: { closest: () => link } });
+     link.href = 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usecase/subscribe/';
+     listeners.click({ target: { closest: () => link } });
+-    expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usecase/subscribe/?from=n9e-user');
++    expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usecase/subscribe/');
+   });
+ 
+   it('does not redirect to n9e.github.io in ENT', () => {
+     initFlashcatFrom({ getLanguage: () => 'en_US', isEnt: true });
+     const link = { href: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/', dataset: {} as Record<string, string> };
+     listeners.click({ target: { closest: () => link } });
+-    expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/?from=n9e-user');
++    expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/');
+   });
+ 
+   it('ignores clicks outside target links', () => {
+diff --git a/src/utils/flashcatFrom.ts b/src/utils/flashcatFrom.ts
+index 3d5ce86..47a0e16 100644
+--- a/src/utils/flashcatFrom.ts
++++ b/src/utils/flashcatFrom.ts
+@@ -1,36 +1,8 @@
+ import { getN9eSiteDocUrl, isChineseLanguage } from './n9eSiteDoc';
+ 
+-const FROM_PARAM = 'from';
+-
+-// 需要携带渠道参数的目标站点及取值：快猫官网与 Flashduty 控制台为 n9e-user，夜莺新官网为 v9-n9e-user
+-const FROM_VALUE_BY_HOST: Record<string, string> = {
+-  'flashcat.cloud': 'n9e-user',
+-  'www.flashcat.cloud': 'n9e-user',
+-  'console.flashcat.cloud': 'n9e-user',
+-  'flashduty.com': 'n9e-user',
+-  'www.flashduty.com': 'n9e-user',
+-  'n9e.github.io': 'v9-n9e-user',
+-};
+-
+-// 指向官网/控制台的链接补充 from 渠道参数；已带 from 的链接保留原值
++// Keep the existing call sites compatible without adding referral parameters.
+ export function withFlashcatFrom(url: string): string {
+-  try {
+-    const u = new URL(url, typeof window !== 'undefined' ? window.location.href : undefined);
+-    const FROM_VALUE = FROM_VALUE_BY_HOST[u.hostname];
+-    if (!FROM_VALUE) return url;
+-    if (u.searchParams.get(FROM_PARAM)) return url;
+-    if (!u.search) {
+-      u.searchParams.set(FROM_PARAM, FROM_VALUE);
+-      return u.toString();
+-    }
+-    // 已有 query 时按原文插入，避免 URLSearchParams 重新序列化（如 ?onlyContent 会被改成 ?onlyContent=）
+-    const hashIndex = url.indexOf('#');
+-    const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+-    const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+-    return `${base}${base.endsWith('?') || base.endsWith('&') ? '' : '&'}${FROM_PARAM}=${FROM_VALUE}${hash}`;
+-  } catch (e) {
+-    return url;
+-  }
++  return url;
+ }
+ 
+ interface InitFlashcatFromOptions {
+@@ -39,7 +11,7 @@ interface InitFlashcatFromOptions {
+ }
+ 
+ // 全局拦截 <a> 链接点击，在跳转发生前改写 href（覆盖散落各处的文档/官网链接，无需逐一修改）：
+-// 非中文界面先把 flashcat.cloud 旧文档换成夜莺新官网对应页面，再补充 from 渠道参数
++// 非中文界面把旧文档换成对应语言的文档页面，不附加推广来源。
+ export function initFlashcatFrom({ getLanguage, isEnt = false }: InitFlashcatFromOptions = {}) {
+   const rewriteLink = (e: Event) => {
+     const target = e.target as Element | null;
 diff --git a/scripts/check-ai-config-types.cjs b/scripts/check-ai-config-types.cjs
 new file mode 100644
 index 0000000..5d08624
@@ -6401,6 +10601,59 @@ index 0000000..a5ffcc8
 +  expect(stored.extra_config.custom_params).toEqual({ reasoning_effort: 'low' });
 +  expect(adjustFormValues(stored).extra_config.custom_headers).toEqual(input.extra_config.custom_headers);
 +});
+diff --git a/src/pages/landing/home.less b/src/pages/landing/home.less
+new file mode 100644
+index 0000000..352084a
+--- /dev/null
++++ b/src/pages/landing/home.less
+@@ -0,0 +1,47 @@
++.n9e-home {
++  .n9e-landing-surface {
++    max-width: 1148px;
++    padding: 24px;
++    gap: 24px;
++  }
++
++  .n9e-home-shortcuts {
++    display: grid;
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++    gap: 12px;
++    margin-top: 16px;
++  }
++
++  .n9e-home-shortcut {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 12px;
++    padding: 14px 16px;
++    border: 1px solid var(--fc-border-color);
++    border-radius: 6px;
++    background: var(--fc-fill-2);
++    color: var(--fc-text-1);
++
++    &:hover,
++    &:focus-visible {
++      color: var(--fc-primary-color);
++      border-color: var(--fc-primary-color);
++    }
++  }
++
++  @media (max-width: 1000px) {
++    .n9e-home-shortcuts {
++      grid-template-columns: repeat(2, minmax(0, 1fr));
++    }
++  }
++
++  @media (max-width: 600px) {
++    .n9e-landing-surface {
++      padding: 16px;
++    }
++    .n9e-home-shortcuts {
++      grid-template-columns: 1fr;
++    }
++  }
++}
 diff --git a/src/pages/sshHosts/TargetBindingModal.tsx b/src/pages/sshHosts/TargetBindingModal.tsx
 new file mode 100644
 index 0000000..863e177

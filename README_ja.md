@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <b>既存のスタックのための、オープンソースのアラート基盤</b>
+  <b>オープンソースの監視・アラート管理</b>
 </p>
 
 <p align="center">
@@ -13,10 +13,6 @@
   <a href="https://pkg.go.dev/github.com/ccfos/nightingale/v6"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/ccfos/nightingale/v6.svg" /></a>
   <a href="https://coveralls.io/github/ccfos/nightingale?branch=main"><img alt="Coverage status" src="https://coveralls.io/repos/github/ccfos/nightingale/badge.svg?branch=main" /></a>
   <a href="LICENSE"><img alt="Apache-2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue" /></a>
-  <a href="https://github.com/ccfos/nightingale/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ccfos/nightingale" /></a>
-  <a href="https://hub.docker.com/r/flashcatcloud/nightingale"><img alt="Docker pulls" src="https://img.shields.io/docker/pulls/flashcatcloud/nightingale" /></a>
-  <a href="https://n9e.slack.com/join/shared_invite/zt-4ejx42fd0-S9aVULH4FTdH~jEAz80U7g"><img alt="Join the Nightingale Slack community" src="https://img.shields.io/badge/Slack-join%20the%20community-brightgreen" /></a>
-  <a href="https://glama.ai/mcp/servers/ccfos/nightingale"><img alt="ccfos/nightingale MCP server" src="https://glama.ai/mcp/servers/ccfos/nightingale/badges/score.svg" /></a>
 </p>
 
 <p align="center">
@@ -34,12 +30,6 @@ Nightingale は、アラートルール、イベント処理、通知のルー�
 **セルフホスト · Apache-2.0 · AI エージェント内蔵 · MCP サーバー**
 
 ![Nightingale は Prometheus、VictoriaMetrics、Elasticsearch、Loki、ClickHouse、PostgreSQL にクエリを実行し、アラートルールを評価し、イベントを処理して、Slack、PagerDuty、Discord、Email、Telegram、Jira に通知をルーティングします。エンジンには AI エージェントと MCP サーバーが含まれています。](doc/img/readme/architecture-overseas.svg)
-
-## なぜ Nightingale なのか？
-
-- **アラートの責任をチームに持たせます。** ルールをビジネスグループに整理し、チームに権限を割り当て、ルールと通知の設定を UI と API で管理できます。
-- **散らばったアラートを 1 か所にまとめます。** 既存のコレクター、ストレージ、Grafana のダッシュボードはそのままに、メトリクス、ログ、SQL のデータソースに対してルールを評価します。
-- **アラートに何が起きたかを把握できます。** ルールの評価記録、過去のイベント、通知の結果を確認して、クエリから配信までを追跡できます。
 
 ## クイックスタート
 
@@ -195,7 +185,6 @@ cp mcp.json ~/.cursor/plugins/local/nightingale/
 - [GitHub Discussions](https://github.com/ccfos/nightingale/discussions) — 質問やアイデアの共有。
 - [GitHub Issues](https://github.com/ccfos/nightingale/issues) — バグの報告と機能のリクエスト。バージョン、デプロイの方法、再現の手順を含めてください。
 - [Slack](https://n9e.slack.com/join/shared_invite/zt-4ejx42fd0-S9aVULH4FTdH~jEAz80U7g) — コミュニティへの参加。
-- [導入事例の報告](https://github.com/ccfos/nightingale/issues/897) — ほかの人が Nightingale をどう使っているかを知り、ご自身の経験を共有できます。
 - [セキュリティポリシー](SECURITY.md) — 脆弱性の非公開での報告と、サポート対象のバージョンの確認。
 
 プルリクエストを送る前に[コントリビューションガイド](CONTRIBUTING.md)をお読みください。コードの変更は事前に issue で議論し、稼働中のインスタンスで検証する必要があります。[行動規範](CODE_OF_CONDUCT.md)に従ってください。
@@ -206,12 +195,6 @@ Nightingale はもともと DiDi で開発され、2022 年に CCF ODC に寄贈
   <img alt="Nightingale contributors" src="https://contrib.rocks/image?repo=ccfos/nightingale" />
 </a>
 
-## スターの推移
-
-[![スターの推移](https://star-history.dera.page/svg?repos=ccfos/nightingale&type=Date)](https://star-history.dera.page/#ccfos/nightingale&Date)
-
 ## ライセンス
 
 Nightingale は [Apache License 2.0](LICENSE) のもとで提供されています。
-
-<img referrerpolicy="no-referrer-when-downgrade" src="https://play.n9e.io/stats/p/qD3jn0con" alt="" />
