@@ -58,7 +58,7 @@ extension point, not an automatic import of the user's desktop tools.
    These checks run even when the browser closes. The result is `recovery_check`;
    a failed check prevents `succeeded`, even if the custom verifier returned zero.
    Failed actions/verifiers still collect recovery evidence when the transport and
-   deadline permit. One-shot jobs should use task-specific verification instead.
+   authorization permit. One-shot jobs should use task-specific verification instead.
 5. The card polls execution and resumes the conversation with only the proposal
    ID. `get_ssh_command_result` retrieves actual results. Failure, interruption and
    failed verification remain distinct from success. A zero exit code for both
@@ -118,12 +118,18 @@ session affinity with multiple replicas and separate stores. This version
 has in-memory execution evidence, not durable audit/recovery across restarts.
 Shared chat views do not fetch grants, credentials or command details.
 
-Each command uses `timeout --signal=TERM --kill-after=5s 35s bash -s`, with shell
-`set -euo pipefail` and a 45-second client bound. Requires Linux, bash, GNU timeout
-and the diagnostic utilities. A remote deadline helps bound foreground process
-groups after SSH loss; interruption cannot roll back completed effects or
-reliably stop deliberately detached work. Proposals must use bounded foreground
-commands. No automatic sudo is added: commands run as the displayed SSH user.
+Each command uses `bash -s` with shell `set -euo pipefail`. There is no fixed
+35-second remote timeout, 45-second client timeout, or 100-second combined
+action/verification timeout. Approved commands and their verification continue
+independently of the approval HTTP request until completion or interruption.
+Read-only diagnostics still respect cancellation/deadlines from the calling AI
+turn; individual probes such as HTTP health checks retain their own probe limits.
+Grant revocation, the existing one-hour grant expiry, and transport loss still
+interrupt execution. Requires Linux, bash and the diagnostic utilities; GNU
+timeout is no longer required. Closing SSH cannot guarantee that every remote
+child process stops, and cannot roll back completed effects. Proposals must use
+foreground commands with explicit completion checks, not detached jobs. No
+automatic sudo is added: commands run as the displayed SSH user.
 Up to 128 grants, eight concurrent operations, one per grant, and 100 proposals
 per grant. Execution is not globally serialized across separate grants to the
 same host; operators should avoid concurrent repairs to the same service.

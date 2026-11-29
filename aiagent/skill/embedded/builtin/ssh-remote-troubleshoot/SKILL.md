@@ -86,8 +86,9 @@ These tools work with API models and subscription-backed models alike.
    grep finding no match must never hide a failed journalctl command. Never invent paths, process IDs, API
    endpoints, task replay arguments, or database schemas. Do not run blanket
    pkill/reboots, destructive cleanup, detached jobs or inline secrets. Commands
-   run under the displayed SSH user, each with a 35-second remote deadline;
-   break long workflows into bounded steps with explicit progress checks.
+   run under the displayed SSH user without a fixed command-duration limit.
+   Keep long workflows in foreground steps with explicit completion checks.
+   Grant expiry or revocation still interrupts execution; do not bypass it with detached jobs.
 5. The proposal only opens a review card. Approval is performed by the authenticated
    HTTP UI, not by a tool argument or by the model. After interruption/completion,
    call get_ssh_command_result. Never claim execution from the user's text alone.
@@ -105,8 +106,8 @@ These tools work with API models and subscription-backed models alike.
    relevant metric separately or an appropriate raw-sample query. Avoid timestamp
    over unrelated metric names if label removal causes duplicate label sets.
    Observe at least two relevant collection intervals when claiming errors have
-   stopped. Do not put a 30+ second sleep into a 35-second command; gather fresh
-   independent checks and state any remaining observation window. An empty log or a five-second
+   stopped. Gather fresh independent checks and state any remaining observation
+   window. An empty log or a five-second
    stability sample is limited evidence, not proof that a scheduled job will succeed.
    If checks fail, continue read-only investigation, then present a new concrete
    proposal only if needed. Never ask whether to perform routine verification.

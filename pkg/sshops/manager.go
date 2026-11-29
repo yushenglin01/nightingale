@@ -263,7 +263,7 @@ func (m *Manager) Diagnose(ctx context.Context, id string, owner int64, chat, ac
 		m.mu.Unlock()
 		return Result{}, e
 	}
-	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	ctx, cancel := context.WithCancel(ctx)
 	s.cancel = cancel
 	m.mu.Unlock()
 	defer cancel()
@@ -403,7 +403,9 @@ func (m *Manager) Approve(id string, owner int64) (Proposal, error) {
 	if e != nil {
 		return Proposal{}, e
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+	// Approved work outlives the HTTP request and has no fixed execution deadline.
+	// Revoking or expiring the grant still cancels the action and its checks.
+	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
 	p.Phase = "running"
 	initial := *p
@@ -491,11 +493,13 @@ func Redact(s string, secrets []string) string {
 	s = urlAuth.ReplaceAllString(s, "${1}[REDACTED]@")
 	return strings.ToValidUTF8(s, "")
 }
-func runSSH(parent context.Context, client *ssh.Client, command string, secrets []string) Result {
+func runSSH(ctx context.Context, client *ssh.Client, command string, secrets []string) Result {
 	r := Result{ExitCode: -1, StartedAt: time.Now().Unix()}
-	ctx, cancel := context.WithTimeout(parent, 45*time.Second)
-	defer cancel()
 	finish := func() Result { r.FinishedAt = time.Now().Unix(); return r }
+	if ctx.Err() != nil {
+		r.Error = "ssh_ops_interrupted"
+		return finish()
+	}
 	if client == nil {
 		r.Error = "ssh_ops_disconnected"
 		return finish()
@@ -506,6 +510,9 @@ func runSSH(parent context.Context, client *ssh.Client, command string, secrets 
 	sh, e := client.NewSession()
 	if e != nil {
 		r.Error = "ssh_ops_disconnected"
+		if ctx.Err() != nil {
+			r.Error = "ssh_ops_interrupted"
+		}
 		return finish()
 	}
 	defer sh.Close()
@@ -513,8 +520,8 @@ func runSSH(parent context.Context, client *ssh.Client, command string, secrets 
 	sh.Stdout = output
 	sh.Stderr = output
 	sh.Stdin = strings.NewReader("export LC_ALL=C\nset -euo pipefail\n" + command + "\n")
-	// Remote timeout bounds foreground process groups even when SSH disconnects.
-	e = sh.Run("timeout --signal=TERM --kill-after=5s 35s bash -s")
+	// The script runs until completion or context/transport interruption.
+	e = sh.Run("bash -s")
 	output.mu.Lock()
 	r.Output = Redact(string(output.b), secrets)
 	r.Truncated = output.truncated
@@ -532,9 +539,6 @@ func runSSH(parent context.Context, client *ssh.Client, command string, secrets 
 		var status *ssh.ExitError
 		if errors.As(e, &status) {
 			r.ExitCode = status.ExitStatus()
-			if r.ExitCode == 124 || r.ExitCode == 137 {
-				r.Error = "ssh_ops_timeout"
-			}
 		} else {
 			r.Error = "ssh_ops_disconnected"
 		}

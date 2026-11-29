@@ -5,17 +5,19 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"github.com/ccfos/nightingale/v6/pkg/sshonboard"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
 	"io"
 	"net"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
 
-func TestSSHTransportPinnedAuthenticationBoundedShellAndRedaction(t *testing.T) {
+func TestSSHTransportAuthenticationExecutionAndCancellation(t *testing.T) {
 	_, key, e := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, e)
 	signer, e := ssh.NewSignerFromKey(key)
@@ -31,6 +33,8 @@ func TestSSHTransportPinnedAuthenticationBoundedShellAndRedaction(t *testing.T) 
 	require.NoError(t, e)
 	defer listener.Close()
 	received := make(chan [2]string, 10)
+	waitingForCancellation := make(chan struct{})
+	transportClosed := make(chan struct{})
 	go func() {
 		for {
 			conn, e := listener.Accept()
@@ -62,8 +66,21 @@ func TestSSHTransportPinnedAuthenticationBoundedShellAndRedaction(t *testing.T) 
 							req.Reply(true, nil)
 							body, _ := io.ReadAll(channel)
 							received <- [2]string{cmd.Command, string(body)}
+							if strings.Contains(string(body), "fixture-wait-for-cancel") {
+								close(waitingForCancellation)
+								for range reqs {
+								}
+								close(transportClosed)
+								return
+							}
+							var status uint32
+							for _, code := range []uint32{124, 137} {
+								if strings.Contains(string(body), fmt.Sprintf("\nexit %d\n", code)) {
+									status = code
+								}
+							}
 							io.WriteString(channel, "healthy\npassword=remote-secret\nfixture-password")
-							channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
+							channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{status}))
 							return
 						}
 					}()
@@ -95,8 +112,42 @@ func TestSSHTransportPinnedAuthenticationBoundedShellAndRedaction(t *testing.T) 
 	require.NotContains(t, result.Output, "remote-secret")
 	require.NotContains(t, result.Output, "fixture-password")
 	command := <-received
-	require.Equal(t, "timeout --signal=TERM --kill-after=5s 35s bash -s", command[0])
+	require.Equal(t, "bash -s", command[0])
 	require.Contains(t, command[1], "set -euo pipefail")
 	require.Contains(t, command[1], "'categraf.service'")
 	require.NotContains(t, command[1], "fixture-password")
+
+	m.mu.Lock()
+	client := m.sessions[s.ID].client
+	m.mu.Unlock()
+	for _, code := range []int{124, 137} {
+		t.Run(fmt.Sprintf("exit_%d_is_not_an_imposed_timeout", code), func(t *testing.T) {
+			result := runSSH(ctx, client, fmt.Sprintf("exit %d", code), nil)
+			require.Equal(t, code, result.ExitCode)
+			require.Empty(t, result.Error)
+		})
+	}
+
+	commandContext, stopCommand := context.WithCancel(context.Background())
+	defer stopCommand()
+	finished := make(chan Result, 1)
+	go func() { finished <- runSSH(commandContext, client, "fixture-wait-for-cancel", nil) }()
+	select {
+	case <-waitingForCancellation:
+	case <-time.After(5 * time.Second):
+		t.Fatal("SSH command did not start")
+	}
+	stopCommand()
+	select {
+	case result := <-finished:
+		require.Equal(t, "ssh_ops_interrupted", result.Error)
+		require.Equal(t, -1, result.ExitCode)
+	case <-time.After(5 * time.Second):
+		t.Fatal("SSH cancellation did not interrupt execution")
+	}
+	select {
+	case <-transportClosed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("SSH cancellation did not close the transport")
+	}
 }
