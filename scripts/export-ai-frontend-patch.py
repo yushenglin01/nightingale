@@ -9,6 +9,7 @@ scopes = ["src/utils/runtimeModels.ts", "src/components/AiChatNG/ReasoningContro
 scopes += [
     "src/App.tsx",
     "src/components/AiChatNG/GlobalAssistant.tsx",
+    "src/components/AiChatNG/hostContext.ts",
     "src/components/AiChatNG/TaskHistory.tsx",
     "src/components/AiChatNG/TaskHistory.test.tsx",
     "src/components/AiChatNG/TaskLog.tsx",

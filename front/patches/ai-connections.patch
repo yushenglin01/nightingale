@@ -55,7 +55,7 @@ index 6d1cd94..9ea18dd 100644
    );
  }
 diff --git a/src/components/AiChatNG/AiChatContainer.tsx b/src/components/AiChatNG/AiChatContainer.tsx
-index 4f88421..3e8b680 100644
+index 4f88421..5012f00 100644
 --- a/src/components/AiChatNG/AiChatContainer.tsx
 +++ b/src/components/AiChatNG/AiChatContainer.tsx
 @@ -17,6 +17,8 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
@@ -67,7 +67,15 @@ index 4f88421..3e8b680 100644
      mode,
      closeAiChat,
      queryPageFrom,
-@@ -76,7 +78,7 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+@@ -31,6 +33,7 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+     setShareChatId,
+     setVisible,
+     pendingChatId,
++    setPendingChatId,
+     setCachedSessionId,
+   } = useAiChatContext();
+ 
+@@ -76,7 +79,7 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
  
    const getDrawerMaxWidth = useCallback(() => {
      if (typeof window === 'undefined') return Math.max(DRAWER_MIN_WIDTH, drawerWidth);
@@ -76,7 +84,18 @@ index 4f88421..3e8b680 100644
    }, [drawerWidth]);
  
    const initialDrawerWidth = useMemo(() => {
-@@ -190,9 +192,8 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+@@ -181,18 +184,18 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+ 
+   const handleChatChange = useCallback(
+     (chat?: import('./types').IAiChatHistoryItem) => {
++      setPendingChatId(chat?.chat_id);
+       setCachedSessionId(chat?.chat_id);
+     },
+-    [setCachedSessionId],
++    [setCachedSessionId, setPendingChatId],
+   );
+ 
+   const aichatContent = (
      <div className='ai-chat-container h-full min-h-0'>
        {ensuredPageFrom && (
          <AiChat
@@ -88,7 +107,7 @@ index 4f88421..3e8b680 100644
            showClose
            onClose={closeAiChat}
            chatId={effectiveChatId}
-@@ -202,6 +203,7 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
+@@ -202,6 +205,7 @@ export default function AiChatContainer(props: IAiChatContainerProps) {
            initialMessage={initialMessage}
            buttonLaunch={buttonLaunch}
            onChatChange={handleChatChange}
@@ -97,7 +116,7 @@ index 4f88421..3e8b680 100644
        )}
      </div>
 diff --git a/src/components/AiChatNG/ChatPanel.test.tsx b/src/components/AiChatNG/ChatPanel.test.tsx
-index bdeda90..0729b36 100644
+index bdeda90..4738f5d 100644
 --- a/src/components/AiChatNG/ChatPanel.test.tsx
 +++ b/src/components/AiChatNG/ChatPanel.test.tsx
 @@ -54,6 +54,21 @@ jest.mock('./utils', () => {
@@ -122,7 +141,7 @@ index bdeda90..0729b36 100644
  jest.mock('./MessageBlocks', () => ({
    EmptyConversation: () => <div>empty</div>,
    MessageItem: ({ message, isStreaming }: { message: IAiChatMessage; isStreaming: boolean }) => (
-@@ -621,3 +636,20 @@ describe('仪表盘按钮启动', () => {
+@@ -621,3 +636,88 @@ describe('仪表盘按钮启动', () => {
      expect(services.sendMessage.mock.calls.map(([request]: any[]) => request.query.content)).toEqual(['first', 'second']);
    });
  });
@@ -143,30 +162,106 @@ index bdeda90..0729b36 100644
 +    ),
 +  );
 +});
++
++describe('server-scoped conversations', () => {
++  beforeEach(() => {
++    const services = jest.requireMock('./services');
++    services.getMessageHistory.mockReset();
++    services.createChat.mockResolvedValue({ chat_id: 'scoped-chat', title: '', last_update: 0 });
++    services.sendMessage.mockResolvedValue({ chat_id: 'scoped-chat', seq_id: 1 });
++    getMessageDetail.mockResolvedValue({ ...inProgress, chat_id: 'scoped-chat', is_finish: true, response: [] });
++  });
++  const host = { target_ident: 'target-1', host_id: 'host-1', name: 'Test server', ssh_enabled: true };
++  test('opening a host chat sends nothing; the first ordinary question carries context separately', async () => {
++    const services = jest.requireMock('./services');
++    services.sendMessage.mockClear();
++    services.createChat.mockClear();
++    render(<ChatPanel queryPageFrom={{ url: '/targets', param: { host_context: host } }} />);
++    expect(screen.getByTestId('host-chat-context')).toHaveTextContent('Test server');
++    expect(services.sendMessage).not.toHaveBeenCalled();
++    expect(services.createChat).not.toHaveBeenCalled();
++    const box = screen.getByPlaceholderText('input.placeholder');
++    fireEvent.change(box, { target: { value: 'What does CPU usage mean?' } });
++    fireEvent.keyDown(box, { key: 'Enter' });
++    await waitFor(() =>
++      expect(services.sendMessage).toHaveBeenCalledWith(
++        expect.objectContaining({
++          query: expect.objectContaining({ content: 'What does CPU usage mean?', action: expect.objectContaining({ param: expect.objectContaining({ host_context: host }) }) }),
++        }),
++      ),
++    );
++  });
++  test('history restores its own host context and never borrows the currently open host', async () => {
++    const services = jest.requireMock('./services');
++    services.sendMessage.mockClear();
++    services.getMessageHistory.mockResolvedValue([
++      {
++        ...inProgress,
++        chat_id: 'scoped-chat',
++        is_finish: true,
++        response: [],
++        query: { content: 'Earlier question', page_from: { url: '/targets', param: { host_context: host } } },
++      },
++    ]);
++    render(<ChatPanel chatId='scoped-chat' queryPageFrom={{ url: '/targets', param: { host_context: { ...host, name: 'Wrong server', host_id: 'wrong' } } }} />);
++    await waitFor(() => expect(screen.getByTestId('host-chat-context')).toHaveTextContent('Test server'));
++    const box = screen.getByPlaceholderText('input.placeholder');
++    fireEvent.change(box, { target: { value: 'Follow-up question' } });
++    fireEvent.keyDown(box, { key: 'Enter' });
++    await waitFor(() =>
++      expect(services.sendMessage).toHaveBeenCalledWith(
++        expect.objectContaining({ query: expect.objectContaining({ page_from: expect.objectContaining({ param: expect.objectContaining({ host_context: host }) }) }) }),
++      ),
++    );
++  });
++  test('an ordinary history does not inherit another host from the launch page', async () => {
++    const services = jest.requireMock('./services');
++    services.sendMessage.mockClear();
++    services.getMessageHistory.mockResolvedValue([
++      { ...inProgress, chat_id: 'scoped-chat', is_finish: true, response: [], query: { content: 'Earlier question', page_from: { url: '/landing' } } },
++    ]);
++    render(<ChatPanel chatId='scoped-chat' queryPageFrom={{ url: '/targets', param: { host_context: host } }} />);
++    await waitFor(() => expect(services.getMessageHistory).toHaveBeenCalled());
++    expect(screen.queryByTestId('host-chat-context')).toBeNull();
++    const box = screen.getByPlaceholderText('input.placeholder');
++    fireEvent.change(box, { target: { value: 'General question' } });
++    fireEvent.keyDown(box, { key: 'Enter' });
++    await waitFor(() => expect(services.sendMessage).toHaveBeenCalled());
++    expect(services.sendMessage.mock.calls[0][0].query.page_from.param.host_context).toBeUndefined();
++  });
++});
 diff --git a/src/components/AiChatNG/ChatPanel.tsx b/src/components/AiChatNG/ChatPanel.tsx
-index 0d061ca..4ea3baa 100644
+index 0d061ca..b59f213 100644
 --- a/src/components/AiChatNG/ChatPanel.tsx
 +++ b/src/components/AiChatNG/ChatPanel.tsx
-@@ -31,6 +31,8 @@ import { normalizeError } from '@/utils/appError';
+@@ -31,6 +31,9 @@ import { normalizeError } from '@/utils/appError';
  import { reportPageError } from '@/utils/pageError';
  
  import './query-dock.less';
++import { HostChatContext, readHostContext, hostContextAction } from './hostContext';
 +import { usePersistentDraft } from './usePersistentDraft';
 +import ModelSelector, { ModelSelection } from './ModelSelector';
  
  const POLLING_INTERVAL = 3000;
  const STREAM_RENDER_INTERVAL = 50;
-@@ -44,6 +46,7 @@ function ChatPanelContent(props: IAiChatProps) {
-   const { t } = useTranslation(NAME_SPACE);
+@@ -41,9 +44,10 @@ export default function ChatPanel(props: IAiChatProps) {
+ }
+ 
+ function ChatPanelContent(props: IAiChatProps) {
+-  const { t } = useTranslation(NAME_SPACE);
++  const { t, i18n } = useTranslation(NAME_SPACE);
    const {
      placeholder,
 +    draftStoragePrefix,
      suggestion,
      chatId,
      queryPageFrom,
-@@ -80,6 +83,12 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -79,7 +83,15 @@ function ChatPanelContent(props: IAiChatProps) {
+     const source = queryPageFromRef.current;
      return typeof source === 'function' ? source() : source;
    };
++  const hostContexts = useRef(new Map<string, HostChatContext | undefined>());
++  const targetContext = chatId ? hostContexts.current.get(chatId) : readHostContext(currentPageFrom());
    const [activeChat, setActiveChat] = useState<IAiChatHistoryItem>();
 +  const [modelSelection, updateModelSelection] = useState<ModelSelection>();
 +  const modelSelectionRef = useRef<ModelSelection>();
@@ -177,7 +272,7 @@ index 0d061ca..4ea3baa 100644
    const [messages, setMessages] = useState<IAiChatMessage[]>([]);
    const messagesRef = useRef(messages);
    messagesRef.current = messages;
-@@ -98,7 +107,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -98,7 +110,7 @@ function ChatPanelContent(props: IAiChatProps) {
    const turnGenerationRef = useRef(0);
    const pendingTurnRef = useRef<{ scope?: IAiChatTurnScope; locator?: IAiChatMessageLocator; content: string }>();
    const finishingTurnsRef = useRef(new Set<string>());
@@ -186,15 +281,17 @@ index 0d061ca..4ea3baa 100644
    const [messagesLoading, setMessagesLoading] = useState(false);
    const [submitting, setSubmitting] = useState(false);
    const [draftHint, setDraftHint] = useState(false);
-@@ -367,6 +376,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -366,7 +378,9 @@ function ChatPanelContent(props: IAiChatProps) {
+         const nextMessages = await getMessageHistory({ chat_id: targetChatId });
          if (!isLatestRequest()) return;
  
++        hostContexts.current.set(targetChatId, readHostContext(nextMessages[nextMessages.length - 1]?.query?.page_from));
          setMessages(nextMessages);
 +        setModelSelection(nextMessages[nextMessages.length - 1]?.query?.model_selection);
          const previous = activeChatRef.current;
          const nextChat =
            previous?.chat_id === targetChatId
-@@ -438,6 +448,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -438,6 +452,7 @@ function ChatPanelContent(props: IAiChatProps) {
      if (!chatId && (ownChatIdRef.current || pendingTurnRef.current)) {
        return;
      }
@@ -202,15 +299,48 @@ index 0d061ca..4ea3baa 100644
      turnGenerationRef.current += 1;
      pendingTurnRef.current?.scope?.cancel();
      pendingTurnRef.current = undefined;
-@@ -534,6 +545,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -495,6 +510,7 @@ function ChatPanelContent(props: IAiChatProps) {
+     };
+   }, [cancelScheduledStreamRender, cleanupPolling, stopStream, slim]);
+ 
++  const waitingForChat = messagesLoading || (!!chatId && !hostContexts.current.has(chatId));
+   const initialMessageSentRef = useRef(false);
+   const sentContinuationIdsRef = useRef(new Set<string | number>());
+   const acceptedChatIdsRef = useRef(new Set<string>());
+@@ -502,8 +518,10 @@ function ChatPanelContent(props: IAiChatProps) {
+   const createNewChat = useCallback(
+     async (generation: number) => {
+       try {
+-        const chat = await createChat(currentPageFrom());
++        const page = currentPageFrom();
++        const chat = await createChat(page);
+         if (generation !== turnGenerationRef.current || !activeRef.current) return;
++        hostContexts.current.set(chat.chat_id, readHostContext(page));
+         ownChatIdRef.current = chat.chat_id;
+         activeChatRef.current = chat;
+         setActiveChat(chat);
+@@ -520,7 +538,7 @@ function ChatPanelContent(props: IAiChatProps) {
+ 
+   const sendUserMessage = useCallback(
+     async (action?: IAiChatAction, overrideContent?: string) => {
+-      if (submitting || pendingTurnRef.current || shareReadonly || !activeRef.current) return;
++      if (submitting || messagesLoading || pendingTurnRef.current || shareReadonly || !activeRef.current || (chatId && !hostContexts.current.has(chatId))) return;
+       const content = (overrideContent ?? inputValue).trim();
+       if (!content) return;
+ 
+@@ -534,7 +552,10 @@ function ChatPanelContent(props: IAiChatProps) {
          pendingTurnRef.current = undefined;
          pending.scope?.[how]?.();
        };
+-      const pageFrom = currentPageFrom();
 +      const selectedModel = modelSelectionRef.current;
-       const pageFrom = currentPageFrom();
++      const sourcePage = currentPageFrom();
++      const host = chatId ? hostContexts.current.get(chatId) : readHostContext(sourcePage);
++      const pageFrom = { url: sourcePage?.url || '/nightingale-ai', param: { ...sourcePage?.param, host_context: host } };
        setSubmitting(true);
        setPendingContent(content);
-@@ -556,6 +568,7 @@ function ChatPanelContent(props: IAiChatProps) {
+       setInputValue('');
+@@ -556,6 +577,7 @@ function ChatPanelContent(props: IAiChatProps) {
          // Lift the id before message/new so the chatId effect sees a stable
          // owned conversation instead of re-entering the !chatId reset path.
          if (!chatId) {
@@ -218,15 +348,19 @@ index 0d061ca..4ea3baa 100644
            onChatChange?.(chat);
          }
  
-@@ -564,6 +577,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -564,9 +586,10 @@ function ChatPanelContent(props: IAiChatProps) {
              ? [{ id: initialSkill, name: initialSkill, type: 'skill' as const, skill: { name: initialSkill } }]
              : undefined;
          const query = {
 +          model_selection: selectedModel,
            content: references ? `<@${references[0].id}> ${content}` : content,
            references,
-           action: action || queryAction,
-@@ -636,6 +650,9 @@ function ChatPanelContent(props: IAiChatProps) {
+-          action: action || queryAction,
++          action: hostContextAction(action || queryAction, host),
+           page_from: pageFrom || chat.page_from,
+         };
+ 
+@@ -636,8 +659,12 @@ function ChatPanelContent(props: IAiChatProps) {
        activeChat,
        chatId,
        createNewChat,
@@ -235,8 +369,80 @@ index 0d061ca..4ea3baa 100644
 +      setInputValue,
        handleError,
        inputValue,
++      messagesLoading,
        initialSkill,
-@@ -894,6 +911,7 @@ function ChatPanelContent(props: IAiChatProps) {
+       mergeMessage,
+       onChatChange,
+@@ -653,11 +680,11 @@ function ChatPanelContent(props: IAiChatProps) {
+   );
+ 
+   useEffect(() => {
+-    if (initialMessage && !initialMessageSentRef.current) {
++    if (initialMessage && !initialMessageSentRef.current && !waitingForChat) {
+       initialMessageSentRef.current = true;
+       sendUserMessage(undefined, initialMessage);
+     }
+-  }, [initialMessage, sendUserMessage]);
++  }, [initialMessage, sendUserMessage, waitingForChat]);
+ 
+   const [buttonQueue, setButtonQueue] = useState<Array<{ id: number; content: string }>>([]);
+   const seenButtonLaunches = useRef(new Set<number>());
+@@ -675,19 +702,26 @@ function ChatPanelContent(props: IAiChatProps) {
+ 
+   useEffect(() => {
+     const next = buttonQueue[0];
+-    if (!next || submitting || pendingTurnRef.current || !activeRef.current) return;
++    if (!next || waitingForChat || submitting || pendingTurnRef.current || !activeRef.current) return;
+     setButtonQueue((queue) => queue.slice(1));
+     void sendUserMessage(undefined, next.content);
+-  }, [buttonQueue, sendUserMessage, submitting]);
++  }, [buttonQueue, sendUserMessage, submitting, waitingForChat]);
+ 
+   useEffect(() => {
+-    if (!continuationMessage?.content.trim() || sentContinuationIdsRef.current.has(continuationMessage.id) || submitting || pendingTurnRef.current || !activeRef.current) {
++    if (
++      !continuationMessage?.content.trim() ||
++      sentContinuationIdsRef.current.has(continuationMessage.id) ||
++      waitingForChat ||
++      submitting ||
++      pendingTurnRef.current ||
++      !activeRef.current
++    ) {
+       return;
+     }
+ 
+     sentContinuationIdsRef.current.add(continuationMessage.id);
+     void sendUserMessage(undefined, continuationMessage.content);
+-  }, [continuationMessage, sendUserMessage, submitting]);
++  }, [continuationMessage, sendUserMessage, submitting, waitingForChat]);
+ 
+   const handleStop = useCallback(() => {
+     const pending = pendingTurnRef.current;
+@@ -841,6 +875,23 @@ function ChatPanelContent(props: IAiChatProps) {
+   return (
+     <div className={cn('flex w-full min-h-0', slim ? 'relative' : 'h-full')} {...(slim ? { 'data-ai-surface': 'query-dock' } : {})}>
+       <div className='flex w-full min-w-0 flex-1 flex-col'>
++        {!slim && !shareReadonly && targetContext && (
++          <div className='mb-3 rounded fc-border p-3 text-sm' data-testid='host-chat-context'>
++            <div className='font-semibold break-all'>
++              {i18n?.language?.startsWith('zh') ? '当前服务器：' : 'Current server: '}
++              {targetContext.name}
++            </div>
++            {targetContext.address && (
++              <div className='text-hint break-all'>
++                {targetContext.username}@{targetContext.address}:{targetContext.port}
++              </div>
++            )}
++            <div className='text-hint mt-1'>
++              {i18n?.language?.startsWith('zh') ? '可以提问、查询数据或排查问题；按你的请求执行操作。' : 'Ask questions, query data or investigate. Actions follow your request.'}
++            </div>
++          </div>
++        )}
++
+         <div
+           ref={chatBodyRef}
+           onPointerDown={onConversationInteract}
+@@ -894,6 +945,7 @@ function ChatPanelContent(props: IAiChatProps) {
              inputContainerClassName,
            )}
          >
@@ -244,7 +450,7 @@ index 0d061ca..4ea3baa 100644
            {slim && inputPrefix}
            <div className={slim ? 'ai-query-dock-composer' : 'contents'}>
              <Input.TextArea
-@@ -972,7 +990,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -972,7 +1024,7 @@ function ChatPanelContent(props: IAiChatProps) {
                </>
              ) : (
                <div className='mt-3 flex items-center justify-between gap-2 px-2 pb-2'>
@@ -415,10 +621,10 @@ index 3505b3a..cd46f45 100644
    const persistState = useCallback(
      (pos: { x: number; y: number }, size: { w: number; h: number }) => {
 diff --git a/src/components/AiChatNG/context.button.test.tsx b/src/components/AiChatNG/context.button.test.tsx
-index 08e5b60..30687bd 100644
+index 08e5b60..24a1c21 100644
 --- a/src/components/AiChatNG/context.button.test.tsx
 +++ b/src/components/AiChatNG/context.button.test.tsx
-@@ -26,3 +26,23 @@ test('button launches reset or retain the session according to reuse', () => {
+@@ -26,3 +26,37 @@ test('button launches reset or retain the session according to reuse', () => {
    expect(result.current.buttonChatKey).toBe(1);
    expect(result.current.buttonLaunch?.id).not.toBe(firstId);
  });
@@ -442,8 +648,22 @@ index 08e5b60..30687bd 100644
 +  const other = renderHook(() => useAiChatContext(), { wrapper: ({ children }) => <AiChatProvider storageScope='user-2'>{children}</AiChatProvider> });
 +  expect(other.result.current.pendingChatId).toBeUndefined();
 +});
++
++test('an unsent host conversation retains its context after reload', () => {
++  const first = renderHook(() => useAiChatContext(), { wrapper });
++  act(() =>
++    first.result.current.openAiChat({
++      queryPageFrom: { url: '/targets', param: { host_context: { target_ident: 'host-1', name: 'Host 1' } } },
++      buttonLaunch: { content: '', autoExecute: false, reuseConversation: false },
++    }),
++  );
++  first.unmount();
++  const restored = renderHook(() => useAiChatContext(), { wrapper });
++  expect(restored.result.current.queryPageFrom?.param?.host_context).toEqual({ target_ident: 'host-1', name: 'Host 1' });
++  expect(restored.result.current.initialMessage).toBeUndefined();
++});
 diff --git a/src/components/AiChatNG/context.tsx b/src/components/AiChatNG/context.tsx
-index 75be506..fbf37ef 100644
+index 75be506..7643dd5 100644
 --- a/src/components/AiChatNG/context.tsx
 +++ b/src/components/AiChatNG/context.tsx
 @@ -22,6 +22,12 @@ function getInitialMode(): AiChatMode {
@@ -493,7 +713,25 @@ index 75be506..fbf37ef 100644
    const [mode, setMode] = React.useState<AiChatMode>(getInitialMode);
    const [promptList, setPromptList] = React.useState<string[] | undefined>(undefined);
    const [shareReadonly, setShareReadonly] = React.useState(false);
-@@ -107,9 +123,9 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+@@ -103,13 +119,26 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+   const [buttonLaunch, setButtonLaunch] = React.useState<IAiChatContextValue['buttonLaunch']>();
+   const [buttonChatKey, setButtonChatKey] = React.useState(0);
+   const buttonLaunchIdRef = React.useRef(0);
+-  const [queryPageFrom, setQueryPageFrom] = React.useState<IAiChatPageInfo | undefined>(undefined);
++  const [queryPageFrom, setQueryPageFrom] = React.useState<IAiChatPageInfo | undefined>(() => {
++    try {
++      const page = JSON.parse(localStorage.getItem(`${sessionStorageKey}:page`) || 'null');
++      return page && typeof page.url === 'string' ? page : undefined;
++    } catch {
++      return undefined;
++    }
++  });
++  React.useEffect(() => {
++    try {
++      if (queryPageFrom) localStorage.setItem(`${sessionStorageKey}:page`, JSON.stringify(queryPageFrom));
++      else localStorage.removeItem(`${sessionStorageKey}:page`);
++    } catch {}
++  }, [queryPageFrom, sessionStorageKey]);
    const [queryAction, setQueryAction] = React.useState<IAiChatAction | undefined>(undefined);
    const [cachedSessionId, setCachedSessionId] = React.useState<string | undefined>(() => {
      if (typeof window === 'undefined') return undefined;
@@ -505,7 +743,7 @@ index 75be506..fbf37ef 100644
  
    React.useEffect(() => {
      if (typeof window === 'undefined') {
-@@ -122,11 +138,11 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+@@ -122,11 +151,11 @@ export function AiChatProvider(props: IAiChatProviderProps) {
    React.useEffect(() => {
      if (typeof window === 'undefined') return;
      if (cachedSessionId) {
@@ -520,7 +758,7 @@ index 75be506..fbf37ef 100644
  
    const openAiChat = React.useCallback(
      (options?: {
-@@ -169,11 +185,18 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+@@ -169,11 +198,18 @@ export function AiChatProvider(props: IAiChatProviderProps) {
        } else {
          setPendingChatId(undefined);
        }
@@ -539,7 +777,7 @@ index 75be506..fbf37ef 100644
    const closeAiChat = React.useCallback(() => {
      setVisible(false);
      setShareReadonly(false);
-@@ -184,6 +207,12 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+@@ -184,6 +220,12 @@ export function AiChatProvider(props: IAiChatProviderProps) {
    const value = React.useMemo(
      () => ({
        visible,
@@ -552,7 +790,7 @@ index 75be506..fbf37ef 100644
        mode,
        promptList,
        shareReadonly,
-@@ -211,6 +240,12 @@ export function AiChatProvider(props: IAiChatProviderProps) {
+@@ -211,6 +253,12 @@ export function AiChatProvider(props: IAiChatProviderProps) {
      }),
      [
        visible,
@@ -566,10 +804,10 @@ index 75be506..fbf37ef 100644
        promptList,
        initialMessage,
 diff --git a/src/components/AiChatNG/index.tsx b/src/components/AiChatNG/index.tsx
-index ae85f60..161d58d 100644
+index ae85f60..441dc8f 100644
 --- a/src/components/AiChatNG/index.tsx
 +++ b/src/components/AiChatNG/index.tsx
-@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
+@@ -3,10 +3,13 @@ import { useTranslation } from 'react-i18next';
  
  import ChatPanel from './ChatPanel';
  import ChatHistory from './ChatHistory';
@@ -580,19 +818,24 @@ index ae85f60..161d58d 100644
 +import ToolsBar from './ToolsBar';
  import { cn } from './utils';
  import { useAiChatContext } from './context';
++import { buildPageFrom } from './recommend';
  import { NAME_SPACE } from './constants';
-@@ -23,7 +25,9 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+ import { buildAiChatShareUrl, copyAiChatShareUrl, cleanShareParamsFromUrl } from './share';
+ 
+@@ -22,8 +25,10 @@ import './locale';
+ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onClose?: () => void }) {
    const { t } = useTranslation(NAME_SPACE);
    const { className, onChatChange, onError, showClose, onClose } = props;
-   const { mode, setMode, setShareReadonly, setShareChatId, setCachedSessionId } = useAiChatContext();
+-  const { mode, setMode, setShareReadonly, setShareChatId, setCachedSessionId } = useAiChatContext();
 -  const [activeView, setActiveView] = useState<AiChatView>('chat');
++  const { mode, setMode, setShareReadonly, setShareChatId, setCachedSessionId, setQueryPageFrom, setQueryAction } = useAiChatContext();
 +  const { panelView: activeView, setPanelView: setActiveView } = useAiChatContext();
 +  const { profile } = React.useContext(CommonStateContext);
 +  const canViewTasks = !!profile?.roles?.includes('Admin');
    const [selectedChatId, setSelectedChatId] = useState<string | undefined>(props.chatId);
  
    useEffect(() => {
-@@ -63,6 +67,7 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+@@ -63,6 +68,7 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
    }, [selectedChatId, t]);
  
    const showHistory = activeView === 'history';
@@ -600,7 +843,19 @@ index ae85f60..161d58d 100644
  
    return (
      <div className={cn('flex h-full min-h-0 flex-col', className ? className : '')}>
-@@ -86,6 +91,7 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+@@ -77,15 +83,19 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+           }}
+           onNewChat={() => {
+             setSelectedChatId(undefined);
++            onChatChange?.(undefined);
+             setActiveView('chat');
+             setShareReadonly(false);
+             setShareChatId(undefined);
+             setCachedSessionId(undefined);
++            setQueryPageFrom(buildPageFrom());
++            setQueryAction(undefined);
+             cleanShareParamsFromUrl();
+           }}
            onViewHistory={() => {
              setActiveView('history');
            }}
@@ -608,7 +863,7 @@ index ae85f60..161d58d 100644
            onShare={handleShare}
            onToggleMode={() => {
              setMode((previousMode) => (previousMode === 'drawer' ? 'floating' : 'drawer'));
-@@ -95,15 +101,18 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
+@@ -95,15 +105,18 @@ export default function AiChat(props: IAiChatProps & { showClose?: boolean; onCl
        </div>
  
        <div className='h-full min-h-0'>
@@ -9048,7 +9303,7 @@ index 3d5ce86..47a0e16 100644
      const target = e.target as Element | null;
 diff --git a/scripts/check-ai-config-types.cjs b/scripts/check-ai-config-types.cjs
 new file mode 100644
-index 0000000..58ff761
+index 0000000..eef43fb
 --- /dev/null
 +++ b/scripts/check-ai-config-types.cjs
 @@ -0,0 +1,46 @@
@@ -9057,7 +9312,7 @@ index 0000000..58ff761
 +const configFile = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
 +const config = ts.parseJsonConfigFileContent(configFile.config, ts.sys, process.cwd());
 +const assistantFile = (f) =>
-+  /\/AiChatNG\/(GlobalAssistant|TaskHistory|TaskLog|taskServices|usePersistentDraft|context|ToolsBar|AiChatContainer|index)(\.test)?\.tsx?$/.test(f) ||
++  /\/AiChatNG\/(GlobalAssistant|TaskHistory|TaskLog|taskServices|hostContext|usePersistentDraft|context|ToolsBar|AiChatContainer|index)(\.test)?\.tsx?$/.test(f) ||
 +  f.includes('/AiChatNG/components/FloatingPanel/') ||
 +  f.endsWith('/src/App.tsx');
 +const roots = config.fileNames.filter(
@@ -10845,6 +11100,41 @@ index 0000000..701c94f
 +    cursor: pointer;
 +  }
 +}
+diff --git a/src/components/AiChatNG/hostContext.ts b/src/components/AiChatNG/hostContext.ts
+new file mode 100644
+index 0000000..32bd654
+--- /dev/null
++++ b/src/components/AiChatNG/hostContext.ts
+@@ -0,0 +1,29 @@
++import { IAiChatAction, IAiChatPageInfo } from './types';
++
++export type HostChatContext = {
++  target_ident: string;
++  host_id?: string;
++  name: string;
++  address?: string;
++  username?: string;
++  port?: number;
++  ssh_enabled: boolean;
++};
++export function readHostContext(page?: Pick<IAiChatPageInfo, 'param'>): HostChatContext | undefined {
++  const data = page?.param?.host_context;
++  if (!data || typeof data !== 'object' || !('target_ident' in data) || typeof data.target_ident !== 'string' || !data.target_ident) return;
++  const value = data as Record<string, unknown>;
++  return {
++    target_ident: data.target_ident,
++    name: typeof value.name === 'string' ? value.name : data.target_ident,
++    host_id: typeof value.host_id === 'string' ? value.host_id : undefined,
++    address: typeof value.address === 'string' ? value.address : undefined,
++    username: typeof value.username === 'string' ? value.username : undefined,
++    port: typeof value.port === 'number' ? value.port : undefined,
++    ssh_enabled: value.ssh_enabled === true,
++  };
++}
++export function hostContextAction(action: IAiChatAction | undefined, host?: HostChatContext): IAiChatAction | undefined {
++  if (!host) return action;
++  return { ...action, param: { ...action?.param, host_context: host } };
++}
 diff --git a/src/components/AiChatNG/taskServices.ts b/src/components/AiChatNG/taskServices.ts
 new file mode 100644
 index 0000000..11ed4d0
@@ -11985,25 +12275,28 @@ index 0000000..863e177
 +}
 diff --git a/src/pages/sshHosts/TargetConnection.test.tsx b/src/pages/sshHosts/TargetConnection.test.tsx
 new file mode 100644
-index 0000000..626af4c
+index 0000000..adfe156
 --- /dev/null
 +++ b/src/pages/sshHosts/TargetConnection.test.tsx
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,134 @@
 +/** @jest-environment jsdom */
 +import React from 'react';
 +import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 +import { MemoryRouter } from 'react-router-dom';
 +import { CommonStateContext } from '@/App';
++import { getChatHistory } from '@/components/AiChatNG/services';
 +import { getTargetConnection } from './services';
 +import TargetConnection from './TargetConnection';
 +const launch = jest.fn();
 +jest.mock('@/App', () => ({ CommonStateContext: require('react').createContext({ profile: { roles: ['Admin'] } }) }));
 +jest.mock('@/components/AiChatNG/context', () => ({ useAiChatContext: () => ({ openAiChat: launch }) }));
++jest.mock('@/components/AiChatNG/services', () => ({ getChatHistory: jest.fn() }));
 +jest.mock('./services', () => ({ getTargetConnection: jest.fn(), getHosts: jest.fn(), setTargetConnection: jest.fn() }));
 +jest.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en_US' } }) }));
 +const host = { id: 'h1', name: 'fixture', host: 'server', port: 22, username: 'root', enabled: true, target_ident: 'device-1' };
 +beforeEach(() => {
 +  jest.clearAllMocks();
++  (getChatHistory as jest.Mock).mockResolvedValue([]);
 +  (getTargetConnection as jest.Mock).mockResolvedValue(host);
 +  Object.defineProperty(window, 'matchMedia', { writable: true, value: () => ({ matches: false, addListener() {}, removeListener() {} }) });
 +});
@@ -12014,7 +12307,7 @@ index 0000000..626af4c
 +      <TargetConnection ident='device-1' onLaunch={onLaunch} />
 +    </MemoryRouter>,
 +  );
-+  fireEvent.click(await screen.findByText('AI diagnostics'));
++  fireEvent.click(await screen.findByText('Run diagnostics'));
 +  await waitFor(() => expect(launch).toHaveBeenCalledTimes(1));
 +  expect(getTargetConnection).toHaveBeenCalledTimes(2);
 +  expect(launch.mock.calls[0][0].buttonLaunch).toMatchObject({ autoExecute: true, reuseConversation: false });
@@ -12029,7 +12322,7 @@ index 0000000..626af4c
 +  );
 +  await screen.findByText('fixture');
 +  (getTargetConnection as jest.Mock).mockResolvedValue({ ...host, id: 'replacement' });
-+  fireEvent.click(screen.getByText('AI diagnostics'));
++  fireEvent.click(screen.getByText('Run diagnostics'));
 +  await screen.findByText('Connection or authorization changed. Review and reopen the details.');
 +  expect(launch).not.toHaveBeenCalled();
 +});
@@ -12040,7 +12333,7 @@ index 0000000..626af4c
 +      <TargetConnection ident='device-1' />
 +    </MemoryRouter>,
 +  );
-+  expect((await screen.findByText('AI diagnostics')).closest('button')).toBeDisabled();
++  expect((await screen.findByText('Run diagnostics')).closest('button')).toBeDisabled();
 +  expect(launch).not.toHaveBeenCalled();
 +});
 +test('non-administrators do not fetch or display private connections', () => {
@@ -12052,7 +12345,7 @@ index 0000000..626af4c
 +    </MemoryRouter>,
 +  );
 +  expect(getTargetConnection).not.toHaveBeenCalled();
-+  expect(screen.queryByText('AI diagnostics')).toBeNull();
++  expect(screen.queryByText('Run diagnostics')).toBeNull();
 +});
 +test('unmounted device requests cannot open an AI conversation for the wrong device', async () => {
 +  const view = render(
@@ -12068,7 +12361,7 @@ index 0000000..626af4c
 +        resolve = done;
 +      }),
 +  );
-+  fireEvent.click(screen.getByText('AI diagnostics'));
++  fireEvent.click(screen.getByText('Run diagnostics'));
 +  (getTargetConnection as jest.Mock).mockResolvedValue({ ...host, target_ident: 'device-2' });
 +  view.rerender(
 +    <MemoryRouter>
@@ -12079,18 +12372,61 @@ index 0000000..626af4c
 +  await waitFor(() => expect(getTargetConnection).toHaveBeenCalledWith('device-2'));
 +  expect(launch).not.toHaveBeenCalled();
 +});
++
++test('host chat is independent, waits for a question and includes only resource context', async () => {
++  render(
++    <MemoryRouter>
++      <TargetConnection ident='device-1' />
++    </MemoryRouter>,
++  );
++  fireEvent.click(await screen.findByText('AI chat'));
++  await waitFor(() => expect(launch).toHaveBeenCalledTimes(1));
++  const options = launch.mock.calls[0][0];
++  expect(options.buttonLaunch).toEqual({ content: '', autoExecute: false, reuseConversation: false });
++  expect(options.initialMessage).toBeUndefined();
++  expect(options.queryPageFrom.param.host_context).toMatchObject({ target_ident: 'device-1', host_id: 'h1', name: 'fixture' });
++  expect(getTargetConnection).toHaveBeenCalledTimes(2);
++});
++test('host chat resumes only the most recent conversation for the exact device and connection', async () => {
++  (getChatHistory as jest.Mock).mockResolvedValue([
++    { chat_id: 'other-host', last_update: 50, page_from: { param: { host_context: { target_ident: 'device-1', host_id: 'another' } } } },
++    { chat_id: 'matching', last_update: 20, page_from: { param: { host_context: { target_ident: 'device-1', host_id: 'h1' } } } },
++    { chat_id: 'older', last_update: 10, page_from: { param: { host_context: { target_ident: 'device-1', host_id: 'h1' } } } },
++  ]);
++  render(
++    <MemoryRouter>
++      <TargetConnection ident='device-1' />
++    </MemoryRouter>,
++  );
++  fireEvent.click(await screen.findByText('AI chat'));
++  await waitFor(() => expect(launch).toHaveBeenCalledWith(expect.objectContaining({ chatId: 'matching', buttonLaunch: undefined })));
++});
++test('ordinary host chat is available with SSH disabled', async () => {
++  (getTargetConnection as jest.Mock).mockResolvedValue({ ...host, enabled: false });
++  render(
++    <MemoryRouter>
++      <TargetConnection ident='device-1' />
++    </MemoryRouter>,
++  );
++  fireEvent.click(await screen.findByText('AI chat'));
++  await waitFor(() => expect(launch).toHaveBeenCalledTimes(1));
++  expect(launch.mock.calls[0][0].queryPageFrom.param.host_context.ssh_enabled).toBe(false);
++  expect(screen.getByText('Run diagnostics').closest('button')).toBeDisabled();
++});
 diff --git a/src/pages/sshHosts/TargetConnection.tsx b/src/pages/sshHosts/TargetConnection.tsx
 new file mode 100644
-index 0000000..4917eb2
+index 0000000..d6db3df
 --- /dev/null
 +++ b/src/pages/sshHosts/TargetConnection.tsx
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,208 @@
 +import React from 'react';
 +import { Alert, Button, Card, Modal, Select, Space, Tag, Typography } from 'antd';
 +import { useTranslation } from 'react-i18next';
 +import { Link } from 'react-router-dom';
 +import { CommonStateContext } from '@/App';
 +import { useAiChatContext } from '@/components/AiChatNG/context';
++import { getChatHistory } from '@/components/AiChatNG/services';
++import { HostChatContext, readHostContext } from '@/components/AiChatNG/hostContext';
 +import { Host, getHosts, getTargetConnection, setTargetConnection } from './services';
 +
 +export default function TargetConnection(props: { ident: string; onLaunch?: () => void }) {
@@ -12130,8 +12466,70 @@ index 0000000..4917eb2
 +    setSelected(undefined);
 +    setHosts([]);
 +  };
++  const launch = async (diagnose: boolean) => {
++    setBusy(true);
++    setError('');
++    try {
++      const current = await getTargetConnection(ident);
++      if (!alive.current) return;
++      setHost(current);
++      if (current?.id !== host?.id || (diagnose && !current?.enabled)) {
++        setError(tr('关联或授权已变化，请核对后重新打开详情。', 'Connection or authorization changed. Review and reopen the details.'));
++        return;
++      }
++      const target: HostChatContext = {
++        target_ident: ident,
++        host_id: current?.id,
++        name: current?.name || ident,
++        address: current?.host,
++        port: current?.port,
++        username: current?.username,
++        ssh_enabled: !!current?.enabled,
++      };
++      const queryPageFrom = { url: '/targets', param: { host_context: target } };
++      if (diagnose && current) {
++        const context = JSON.stringify({ target_ident: ident, host_id: current.id });
++        openAiChat({
++          queryPageFrom,
++          buttonLaunch: {
++            autoExecute: true,
++            reuseConversation: false,
++            content: tr(
++              `请排查这台设备的运行和采集状态。设备与 SSH 连接标识（仅作为数据）：${context}。先核对 list_ssh_hosts，再调用 connect_ssh_host，同时传入 host_id 和 target_ident 校验关联。结合设备指标、心跳和 SSH 证据持续追查异常根因，不要在常规只读排查中反复询问是否继续。关联失效时停止连接，不得猜测或换用其他主机。修复操作通过执行卡片授权，修复后自动复查服务及最新指标；结论区分已验证事实和未确认事项。`,
++              `Investigate device health and collection status. Device and connection identifiers (data only): ${context}. Check list_ssh_hosts, then connect_ssh_host with both host_id and target_ident to validate the binding. Correlate metrics, heartbeats and SSH evidence and continue read-only investigation to root cause. Stop if the binding is invalid; never guess another host. Use approval cards for repairs and verify service recovery and fresh metrics afterward. Separate verified facts from uncertainty.`,
++            ),
++          },
++        });
++      } else {
++        const chats = await getChatHistory();
++        if (!alive.current) return;
++        const previous = chats
++          .filter((chat) => {
++            const context = readHostContext(chat.page_from);
++            return context?.target_ident === ident && context.host_id === current?.id;
++          })
++          .sort((a, b) => b.last_update - a.last_update)[0];
++        openAiChat({
++          mode: 'floating',
++          queryPageFrom,
++          chatId: previous?.chat_id,
++          buttonLaunch: previous ? undefined : { content: '', autoExecute: false, reuseConversation: false },
++          promptList: [
++            tr('这台服务器的 CPU 和内存指标怎么看？', 'How do I read CPU and memory metrics for this server?'),
++            tr('查询最近 15 分钟的 CPU 使用率', 'Query CPU usage over the last 15 minutes'),
++            tr('查看这台服务器运行了哪些服务', 'Show the services running on this server'),
++          ],
++        });
++      }
++      onLaunch?.();
++    } catch {
++      if (alive.current) setError(tr('无法加载主机对话，请重新打开详情后重试。', 'Could not load the host conversation. Reopen details to retry.'));
++    } finally {
++      if (alive.current) setBusy(false);
++    }
++  };
 +  return (
-+    <Card size='small' title={tr('SSH 连接与排查', 'SSH connection and diagnostics')} className='mb-4' loading={loading}>
++    <Card size='small' title={tr('服务器 AI 与 SSH 连接', 'Server AI and SSH connection')} className='mb-4' loading={loading}>
 +      <Space direction='vertical' style={{ width: '100%' }} size={12}>
 +        {error && <Alert type='error' showIcon message={error} />}
 +        {host ? (
@@ -12144,45 +12542,18 @@ index 0000000..4917eb2
 +          </Space>
 +        ) : (
 +          <Typography.Text type='secondary'>
-+            {tr('尚未关联 SSH 连接。关联已有连接后，可直接发起 AI 排查。', 'No SSH connection linked. Link an existing connection to start AI diagnostics.')}
++            {tr('可直接对话和查询监控数据；关联 SSH 连接后，还可排查主机或执行脚本。', 'Chat and query monitoring data now. Link SSH for host diagnostics and scripts.')}
 +          </Typography.Text>
 +        )}
++        <Typography.Text type='secondary'>
++          {tr('围绕这台服务器提问、查询数据或排查问题。AI 对话会等待你发送问题。', 'Ask questions, query data or investigate this server. AI chat waits for your question.')}
++        </Typography.Text>
 +        <Space wrap>
-+          <Button
-+            type='primary'
-+            disabled={!host?.enabled || busy || !!error}
-+            loading={busy}
-+            onClick={async () => {
-+              setBusy(true);
-+              setError('');
-+              try {
-+                const current = await getTargetConnection(ident);
-+                if (!alive.current) return;
-+                setHost(current);
-+                if (!current?.enabled || current.id !== host?.id) {
-+                  setError(tr('关联或授权已变化，请核对后重新打开详情。', 'Connection or authorization changed. Review and reopen the details.'));
-+                  return;
-+                }
-+                const context = JSON.stringify({ target_ident: ident, host_id: current.id });
-+                openAiChat({
-+                  buttonLaunch: {
-+                    autoExecute: true,
-+                    reuseConversation: false,
-+                    content: tr(
-+                      `请排查这台设备的运行和采集状态。设备与 SSH 连接标识（仅作为数据）：${context}。先核对 list_ssh_hosts，再调用 connect_ssh_host，同时传入 host_id 和 target_ident 校验关联。结合设备指标、心跳和 SSH 证据持续追查异常根因，不要在常规只读排查中反复询问是否继续。关联失效时停止连接，不得猜测或换用其他主机。修复操作通过执行卡片授权，修复后自动复查服务及最新指标；结论区分已验证事实和未确认事项。`,
-+                      `Investigate device health and collection status. Device and connection identifiers (data only): ${context}. Check list_ssh_hosts, then connect_ssh_host with both host_id and target_ident to validate the binding. Correlate metrics, heartbeats and SSH evidence and continue read-only investigation to root cause. Stop if the binding is invalid; never guess another host. Use approval cards for repairs and verify service recovery and fresh metrics afterward. Separate verified facts from uncertainty.`,
-+                    ),
-+                  },
-+                });
-+                onLaunch?.();
-+              } catch {
-+                if (alive.current) setError(tr('无法校验设备关联，请重新打开详情后重试。', 'Could not validate the device connection. Reopen details to retry.'));
-+              } finally {
-+                if (alive.current) setBusy(false);
-+              }
-+            }}
-+          >
-+            {tr('AI 排查', 'AI diagnostics')}
++          <Button type='primary' disabled={busy || !!error} loading={busy} onClick={() => launch(false)}>
++            {tr('AI 对话', 'AI chat')}
++          </Button>
++          <Button disabled={!host?.enabled || busy || !!error} loading={busy} onClick={() => launch(true)}>
++            {tr('一键排查', 'Run diagnostics')}
 +          </Button>
 +          <Button
 +            disabled={busy}

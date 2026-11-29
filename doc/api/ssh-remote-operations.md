@@ -16,8 +16,11 @@ extension point, not an automatic import of the user's desktop tools.
    requesting credentials again. This permits on-demand diagnosis, not scheduled
    background inspection or unrestricted automatic repairs.
    Link a connection to a monitored device from the connections table or device
-   details. Device details offer **AI diagnostics**, starting a fresh conversation
-   with the explicit device ident and connection ID. The browser revalidates the
+   details. Device details offer **AI chat** and **Run diagnostics**. AI chat
+   waits for a question and resumes the most recently updated conversation matching
+   this device ident and connection ID; otherwise it opens an independent blank
+   conversation. Run diagnostics starts a fresh conversation with an explicit
+   investigation request. The browser revalidates the
    link before launch; `connect_ssh_host` accepts `target_ident` and validates the
    binding under the store lock before opening a session. Links are owner-scoped,
    one-to-one, and persist with the encrypted connection. Reassignment revokes old
@@ -190,3 +193,25 @@ loss or failed verification of termination reports **remote state unknown**.
 Stopping does not undo completed changes and cannot capture processes that detach
 into another session; scripts must stay in the foreground. The cancellation
 acknowledgement has a ten-second limit, which is not a command execution timeout.
+
+
+## Conversations scoped to a server
+
+The **AI chat** entry in device details supports ordinary questions, monitoring
+queries, service-specific investigation and approved scripts. It revalidates the
+linked connection before opening, but does not send a message or start SSH merely
+because the window was opened. Ordinary chat remains available without a linked
+or enabled SSH connection. **Run diagnostics** remains a separate explicit action.
+
+The window labels the current server. Structured `host_context` accompanies the
+user's question separately from its text, and is restored from that conversation's
+messages after reload or history selection. Another conversation cannot inherit
+this host merely because it was opened from the same page. Unsent context is kept
+in account-scoped local browser storage alongside the existing draft behavior.
+Starting a new conversation from the global toolbar clears the host scope.
+
+Host context is a resource hint, not authorization or proof of health. SSH calls
+must still revalidate the current host/device binding and saved-host permission;
+custom scripts still use exact-command confirmation. A question about a named
+service refers to that service on the selected server, unless the user changes
+scope explicitly.
