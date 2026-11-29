@@ -1,6 +1,6 @@
 # AI Assistant Chat API
 
-This document describes the chat-related APIs of the Nightingale AI assistant.
+This document describes the chat-related APIs of the 枫叶AI assistant.
 
 Every successful response uses the standard Nightingale JSON envelope:
 

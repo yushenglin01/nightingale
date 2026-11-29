@@ -494,6 +494,32 @@ index 271b3d2..5ea1034 100644
    if (approvalField) {
      return <FormApprovalView field={approvalField} onConfirm={props.onConfirm} />;
    }
+diff --git a/src/components/AiChatNG/FlashAiButton.tsx b/src/components/AiChatNG/FlashAiButton.tsx
+index a7c3bee..31e7ef7 100644
+--- a/src/components/AiChatNG/FlashAiButton.tsx
++++ b/src/components/AiChatNG/FlashAiButton.tsx
+@@ -73,7 +73,7 @@ function FlashAiButtonContent() {
+       size='small'
+       onClick={handleClick}
+     >
+-      Nightingale AI
++      枫叶AI
+     </Button>
+   );
+ }
+diff --git a/src/components/AiChatNG/MessageBlocks.tsx b/src/components/AiChatNG/MessageBlocks.tsx
+index 3af73a0..6bbbab5 100644
+--- a/src/components/AiChatNG/MessageBlocks.tsx
++++ b/src/components/AiChatNG/MessageBlocks.tsx
+@@ -329,7 +329,7 @@ export function EmptyConversation({ prompts, onPromptClick, children }: { prompt
+         <div className='text-l4 font-bold'>
+           <Space align='baseline'>
+             <img src='/image/ai-chat/ai.gif' className='w-[24px] h-[24px]' />
+-            <TypedGreeting prefix={greetingPrefix} brand='NightingaleAI' />
++            <TypedGreeting prefix={greetingPrefix} brand='枫叶AI' />
+           </Space>
+         </div>
+       </div>
 diff --git a/src/components/AiChatNG/ToolsBar.tsx b/src/components/AiChatNG/ToolsBar.tsx
 index 986c288..6834993 100644
 --- a/src/components/AiChatNG/ToolsBar.tsx
@@ -883,8 +909,21 @@ index ae85f60..441dc8f 100644
                setActiveView('chat');
                setShareReadonly(false);
                setShareChatId(undefined);
+diff --git a/src/components/AiChatNG/locale/en_US.ts b/src/components/AiChatNG/locale/en_US.ts
+index 8de347a..7ba9a1b 100644
+--- a/src/components/AiChatNG/locale/en_US.ts
++++ b/src/components/AiChatNG/locale/en_US.ts
+@@ -23,7 +23,7 @@ const en_US = {
+   },
+   nightingale: {
+     share_fallback_notice: 'You do not have access to the original page, only the conversation is shown here',
+-    title: 'Nightingale AI',
++    title: '枫叶AI',
+     new_chat: 'New chat',
+     sessions: 'Conversations',
+     llm_configs: 'LLM configs',
 diff --git a/src/components/AiChatNG/locale/es_ES.ts b/src/components/AiChatNG/locale/es_ES.ts
-index f6d5d45..8d05485 100644
+index f6d5d45..8044f93 100644
 --- a/src/components/AiChatNG/locale/es_ES.ts
 +++ b/src/components/AiChatNG/locale/es_ES.ts
 @@ -1,211 +1,211 @@
@@ -947,7 +986,7 @@ index f6d5d45..8d05485 100644
 -        "description": "Entiende en un minuto qué pueden hacer el producto y el asistente de IA",
 -        "prompt": "Preséntame en un minuto las funciones principales de Nightingale y qué puedes hacer por mí"
 +  nightingale: {
-+    title: 'Nightingale AI',
++    title: '枫叶AI',
 +    new_chat: 'Nueva sesión',
 +    sessions: 'Sesión',
 +    llm_configs: 'Gestión de LLM',
@@ -1290,7 +1329,7 @@ index f6d5d45..8d05485 100644
  
  export default es_ES;
 diff --git a/src/components/AiChatNG/locale/fr_FR.ts b/src/components/AiChatNG/locale/fr_FR.ts
-index 81ed54b..d650dc6 100644
+index 81ed54b..9bd554a 100644
 --- a/src/components/AiChatNG/locale/fr_FR.ts
 +++ b/src/components/AiChatNG/locale/fr_FR.ts
 @@ -1,211 +1,211 @@
@@ -1353,7 +1392,7 @@ index 81ed54b..d650dc6 100644
 -        "description": "Comprendre en une minute ce que le produit et l'assistant IA savent faire",
 -        "prompt": "Présente-moi en une minute les fonctions essentielles de Nightingale et ce que tu peux faire pour moi"
 +  nightingale: {
-+    title: 'Nightingale AI',
++    title: '枫叶AI',
 +    new_chat: 'Nouvelle conversation',
 +    sessions: 'Conversation',
 +    llm_configs: 'Gestion des LLM',
@@ -1696,7 +1735,7 @@ index 81ed54b..d650dc6 100644
  
  export default fr_FR;
 diff --git a/src/components/AiChatNG/locale/id_ID.ts b/src/components/AiChatNG/locale/id_ID.ts
-index 37308d7..94ae53d 100644
+index 37308d7..34ee46a 100644
 --- a/src/components/AiChatNG/locale/id_ID.ts
 +++ b/src/components/AiChatNG/locale/id_ID.ts
 @@ -1,211 +1,211 @@
@@ -1759,7 +1798,7 @@ index 37308d7..94ae53d 100644
 -        "description": "Pahami dalam satu menit apa yang bisa dilakukan produk ini dan asisten AI-nya",
 -        "prompt": "Jelaskan dalam satu menit fitur utama Nightingale dan apa yang bisa kamu bantu"
 +  nightingale: {
-+    title: 'Nightingale AI',
++    title: '枫叶AI',
 +    new_chat: 'Sesi baru',
 +    sessions: 'Sesi',
 +    llm_configs: 'Manajemen LLM',
@@ -2101,8 +2140,21 @@ index 37308d7..94ae53d 100644
  };
  
  export default id_ID;
+diff --git a/src/components/AiChatNG/locale/ja_JP.ts b/src/components/AiChatNG/locale/ja_JP.ts
+index 58039c3..4b72c60 100644
+--- a/src/components/AiChatNG/locale/ja_JP.ts
++++ b/src/components/AiChatNG/locale/ja_JP.ts
+@@ -23,7 +23,7 @@ const ja_JP = {
+   },
+   nightingale: {
+     share_fallback_notice: '元のページへのアクセス権限がないため、ここでは会話のみを表示しています',
+-    title: 'Nightingale AI',
++    title: '枫叶AI',
+     new_chat: '新規会話',
+     sessions: '会話',
+     llm_configs: 'LLM 管理',
 diff --git a/src/components/AiChatNG/locale/ko_KR.ts b/src/components/AiChatNG/locale/ko_KR.ts
-index 0305b2c..fda5b23 100644
+index 0305b2c..95ec696 100644
 --- a/src/components/AiChatNG/locale/ko_KR.ts
 +++ b/src/components/AiChatNG/locale/ko_KR.ts
 @@ -1,211 +1,211 @@
@@ -2165,7 +2217,7 @@ index 0305b2c..fda5b23 100644
 -        "description": "제품과 AI 어시스턴트로 무엇을 할 수 있는지 1분 만에 파악하기",
 -        "prompt": "Nightingale 모니터링의 핵심 기능과 네가 도와줄 수 있는 일을 1분 안에 설명해 줘"
 +  nightingale: {
-+    title: 'Nightingale AI',
++    title: '枫叶AI',
 +    new_chat: '새 대화',
 +    sessions: '대화',
 +    llm_configs: 'LLM 관리',
@@ -2508,7 +2560,7 @@ index 0305b2c..fda5b23 100644
  
  export default ko_KR;
 diff --git a/src/components/AiChatNG/locale/pt_BR.ts b/src/components/AiChatNG/locale/pt_BR.ts
-index a39aa61..80a4eb4 100644
+index a39aa61..a836b99 100644
 --- a/src/components/AiChatNG/locale/pt_BR.ts
 +++ b/src/components/AiChatNG/locale/pt_BR.ts
 @@ -1,211 +1,211 @@
@@ -2571,7 +2623,7 @@ index a39aa61..80a4eb4 100644
 -        "description": "Entenda em um minuto o que o produto e o assistente de IA podem fazer",
 -        "prompt": "Apresente em um minuto os recursos principais do Nightingale e o que você pode fazer por mim"
 +  nightingale: {
-+    title: 'Nightingale AI',
++    title: '枫叶AI',
 +    new_chat: 'Nova sessão',
 +    sessions: 'Sessão',
 +    llm_configs: 'Gerenciamento de LLM',
@@ -2913,6 +2965,45 @@ index a39aa61..80a4eb4 100644
  };
  
  export default pt_BR;
+diff --git a/src/components/AiChatNG/locale/ru_RU.ts b/src/components/AiChatNG/locale/ru_RU.ts
+index 9551edc..3c5a691 100644
+--- a/src/components/AiChatNG/locale/ru_RU.ts
++++ b/src/components/AiChatNG/locale/ru_RU.ts
+@@ -23,7 +23,7 @@ const ru_RU = {
+   },
+   nightingale: {
+     share_fallback_notice: 'У вас нет доступа к исходной странице, здесь показан только диалог',
+-    title: 'Nightingale AI',
++    title: '枫叶AI',
+     new_chat: 'Новый чат',
+     sessions: 'Диалоги',
+     llm_configs: 'Управление LLM',
+diff --git a/src/components/AiChatNG/locale/zh_CN.ts b/src/components/AiChatNG/locale/zh_CN.ts
+index 237624a..6b990b9 100644
+--- a/src/components/AiChatNG/locale/zh_CN.ts
++++ b/src/components/AiChatNG/locale/zh_CN.ts
+@@ -23,7 +23,7 @@ const zh_CN = {
+   },
+   nightingale: {
+     share_fallback_notice: '你没有原页面的访问权限，这里只展示对话内容',
+-    title: 'Nightingale AI',
++    title: '枫叶AI',
+     new_chat: '新建会话',
+     sessions: '会话',
+     llm_configs: 'LLM 管理',
+diff --git a/src/components/AiChatNG/locale/zh_HK.ts b/src/components/AiChatNG/locale/zh_HK.ts
+index 5f05ee8..af6517a 100644
+--- a/src/components/AiChatNG/locale/zh_HK.ts
++++ b/src/components/AiChatNG/locale/zh_HK.ts
+@@ -23,7 +23,7 @@ const zh_HK = {
+   },
+   nightingale: {
+     share_fallback_notice: '你沒有原頁面的存取權限，這裡只顯示對話內容',
+-    title: 'Nightingale AI',
++    title: '枫叶AI',
+     new_chat: '新建會話',
+     sessions: '會話',
+     llm_configs: 'LLM 管理',
 diff --git a/src/components/AiChatNG/types.ts b/src/components/AiChatNG/types.ts
 index 7f7f25f..dad8a8b 100644
 --- a/src/components/AiChatNG/types.ts
@@ -2954,7 +3045,7 @@ index 635bdb4..d02fe5a 100644
                  return child;
                }
 diff --git a/src/components/SideMenu/locale/en_US.ts b/src/components/SideMenu/locale/en_US.ts
-index ddeb3ed..446fa4e 100644
+index ddeb3ed..11457e0 100644
 --- a/src/components/SideMenu/locale/en_US.ts
 +++ b/src/components/SideMenu/locale/en_US.ts
 @@ -10,6 +10,7 @@ const en_US = {
@@ -2965,8 +3056,17 @@ index ddeb3ed..446fa4e 100644
      infrastructure: 'Infrastructure',
      business_group: 'Business group',
      devices: 'Hosts',
+@@ -73,7 +74,7 @@ const en_US = {
+     about: 'About',
+     license_management: 'License',
+     ai_config: 'AI Configuration',
+-    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
+     ai_config_agents: 'Agents',
+     ai_config_llm_configs: 'LLMs',
+     ai_config_skills: 'Skills',
 diff --git a/src/components/SideMenu/locale/es_ES.ts b/src/components/SideMenu/locale/es_ES.ts
-index e3e571e..7e84a7c 100644
+index e3e571e..3ac74f4 100644
 --- a/src/components/SideMenu/locale/es_ES.ts
 +++ b/src/components/SideMenu/locale/es_ES.ts
 @@ -1,92 +1,93 @@
@@ -3120,7 +3220,7 @@ index e3e571e..7e84a7c 100644
 +    about: 'Acerca del producto',
 +    license_management: 'Gestión de certificados',
 +    ai_config: 'Configuración de IA',
-+    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
 +    ai_config_agents: 'Gestión de agentes',
 +    ai_config_llm_configs: 'Gestión de LLM',
 +    ai_config_skills: 'Gestión de skills',
@@ -3151,7 +3251,7 @@ index e3e571e..7e84a7c 100644
  
  export default es_ES;
 diff --git a/src/components/SideMenu/locale/fr_FR.ts b/src/components/SideMenu/locale/fr_FR.ts
-index a578bdb..a805b02 100644
+index a578bdb..ea81628 100644
 --- a/src/components/SideMenu/locale/fr_FR.ts
 +++ b/src/components/SideMenu/locale/fr_FR.ts
 @@ -1,92 +1,93 @@
@@ -3305,7 +3405,7 @@ index a578bdb..a805b02 100644
 +    about: 'À propos du produit',
 +    license_management: 'Gestion des certificats',
 +    ai_config: 'Configuration IA',
-+    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
 +    ai_config_agents: 'Gestion des agents',
 +    ai_config_llm_configs: 'Gestion des LLM',
 +    ai_config_skills: 'Gestion des skills',
@@ -3336,7 +3436,7 @@ index a578bdb..a805b02 100644
  
  export default fr_FR;
 diff --git a/src/components/SideMenu/locale/id_ID.ts b/src/components/SideMenu/locale/id_ID.ts
-index 40b3eb9..5517ff7 100644
+index 40b3eb9..0612b03 100644
 --- a/src/components/SideMenu/locale/id_ID.ts
 +++ b/src/components/SideMenu/locale/id_ID.ts
 @@ -1,92 +1,93 @@
@@ -3490,7 +3590,7 @@ index 40b3eb9..5517ff7 100644
 +    about: 'Tentang produk',
 +    license_management: 'Manajemen sertifikat',
 +    ai_config: 'Konfigurasi AI',
-+    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
 +    ai_config_agents: 'Manajemen agen',
 +    ai_config_llm_configs: 'Manajemen LLM',
 +    ai_config_skills: 'Manajemen skill',
@@ -3521,7 +3621,7 @@ index 40b3eb9..5517ff7 100644
  
  export default id_ID;
 diff --git a/src/components/SideMenu/locale/ja_JP.ts b/src/components/SideMenu/locale/ja_JP.ts
-index e2e8d84..76a7a12 100644
+index e2e8d84..84e37a6 100644
 --- a/src/components/SideMenu/locale/ja_JP.ts
 +++ b/src/components/SideMenu/locale/ja_JP.ts
 @@ -10,6 +10,7 @@ const ja_JP = {
@@ -3532,8 +3632,17 @@ index e2e8d84..76a7a12 100644
      infrastructure: 'インフラストラクチャ',
      business_group: 'ビジネスグループ',
      devices: 'デバイスリスト',
+@@ -73,7 +74,7 @@ const ja_JP = {
+     about: '製品について',
+     license_management: 'ライセンス管理',
+     ai_config: 'AI 設定',
+-    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
+     ai_config_agents: 'Agent 管理',
+     ai_config_llm_configs: 'LLM 管理',
+     ai_config_skills: 'Skill 管理',
 diff --git a/src/components/SideMenu/locale/ko_KR.ts b/src/components/SideMenu/locale/ko_KR.ts
-index 8aea075..0bd86d8 100644
+index 8aea075..5190b80 100644
 --- a/src/components/SideMenu/locale/ko_KR.ts
 +++ b/src/components/SideMenu/locale/ko_KR.ts
 @@ -1,92 +1,93 @@
@@ -3687,7 +3796,7 @@ index 8aea075..0bd86d8 100644
 +    about: '제품 정보',
 +    license_management: '인증서 관리',
 +    ai_config: 'AI 설정',
-+    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
 +    ai_config_agents: '에이전트 관리',
 +    ai_config_llm_configs: 'LLM 관리',
 +    ai_config_skills: '스킬 관리',
@@ -3718,7 +3827,7 @@ index 8aea075..0bd86d8 100644
  
  export default ko_KR;
 diff --git a/src/components/SideMenu/locale/pt_BR.ts b/src/components/SideMenu/locale/pt_BR.ts
-index a04e821..2b58367 100644
+index a04e821..3659430 100644
 --- a/src/components/SideMenu/locale/pt_BR.ts
 +++ b/src/components/SideMenu/locale/pt_BR.ts
 @@ -1,92 +1,93 @@
@@ -3872,7 +3981,7 @@ index a04e821..2b58367 100644
 +    about: 'Sobre o produto',
 +    license_management: 'Gerenciamento de certificados',
 +    ai_config: 'Configuração de IA',
-+    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
 +    ai_config_agents: 'Gerenciamento de agentes',
 +    ai_config_llm_configs: 'Gerenciamento de LLM',
 +    ai_config_skills: 'Gerenciamento de Skills',
@@ -3903,7 +4012,7 @@ index a04e821..2b58367 100644
  
  export default pt_BR;
 diff --git a/src/components/SideMenu/locale/ru_RU.ts b/src/components/SideMenu/locale/ru_RU.ts
-index 62a112b..f533603 100644
+index 62a112b..dffeba5 100644
 --- a/src/components/SideMenu/locale/ru_RU.ts
 +++ b/src/components/SideMenu/locale/ru_RU.ts
 @@ -10,6 +10,7 @@ const ru_RU = {
@@ -3914,8 +4023,17 @@ index 62a112b..f533603 100644
      infrastructure: 'Инфраструктура',
      business_group: 'Бизнес-группа',
      devices: 'Список устройств',
+@@ -73,7 +74,7 @@ const ru_RU = {
+     about: 'О продукте',
+     license_management: 'Управление лицензиями',
+     ai_config: 'AI настройки',
+-    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
+     ai_config_agents: 'Agent управление',
+     ai_config_llm_configs: 'LLM управление',
+     ai_config_skills: 'Skill управление',
 diff --git a/src/components/SideMenu/locale/zh_CN.ts b/src/components/SideMenu/locale/zh_CN.ts
-index 807d26b..883e7a2 100644
+index 807d26b..4eb9e00 100644
 --- a/src/components/SideMenu/locale/zh_CN.ts
 +++ b/src/components/SideMenu/locale/zh_CN.ts
 @@ -10,6 +10,7 @@ const zh_CN = {
@@ -3926,8 +4044,17 @@ index 807d26b..883e7a2 100644
      infrastructure: '基础设施',
      business_group: '业务组',
      devices: '设备列表',
+@@ -73,7 +74,7 @@ const zh_CN = {
+     about: '关于产品',
+     license_management: '证书管理',
+     ai_config: 'AI 配置',
+-    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
+     ai_config_agents: 'Agent 管理',
+     ai_config_llm_configs: 'LLM 管理',
+     ai_config_skills: 'Skill 管理',
 diff --git a/src/components/SideMenu/locale/zh_HK.ts b/src/components/SideMenu/locale/zh_HK.ts
-index a1897c3..e8dfbe0 100644
+index a1897c3..28bb234 100644
 --- a/src/components/SideMenu/locale/zh_HK.ts
 +++ b/src/components/SideMenu/locale/zh_HK.ts
 @@ -10,6 +10,7 @@ const zh_HK = {
@@ -3938,6 +4065,15 @@ index a1897c3..e8dfbe0 100644
      infrastructure: '基礎設施',
      business_group: '業務組',
      devices: '設備列表',
+@@ -73,7 +74,7 @@ const zh_HK = {
+     about: '關於產品',
+     license_management: '證書管理',
+     ai_config: 'AI 配置',
+-    nightingale_ai: 'Nightingale AI',
++    nightingale_ai: '枫叶AI',
+     ai_config_agents: 'Agent 管理',
+     ai_config_llm_configs: 'LLM 管理',
+     ai_config_skills: 'Skill 管理',
 diff --git a/src/components/SideMenu/menu.tsx b/src/components/SideMenu/menu.tsx
 index 84e57b7..84f196d 100644
 --- a/src/components/SideMenu/menu.tsx
@@ -5420,6 +5556,54 @@ index f8f687c..a502456 100644
 +  }
    return adjustedValues;
  }
+diff --git a/src/pages/dashboard/Editor/Options/AiButton/index.tsx b/src/pages/dashboard/Editor/Options/AiButton/index.tsx
+index 1d1c4d4..e1ae236 100644
+--- a/src/pages/dashboard/Editor/Options/AiButton/index.tsx
++++ b/src/pages/dashboard/Editor/Options/AiButton/index.tsx
+@@ -27,7 +27,7 @@ import { IS_ENT } from '@/utils/constant';
+ import { Panel } from '../../Components/Collapse';
+ import type { IAiButtonStyles } from '../../../types';
+ 
+-const DEFAULT_LABEL = IS_ENT ? 'FlashAI' : 'Nightingale AI';
++const DEFAULT_LABEL = IS_ENT ? 'FlashAI' : '枫叶AI';
+ const BUTTON_STYLES = ['capsule', 'icon', 'antd'] as const;
+ 
+ function StylePreview({ style }: { style: IAiButtonStyles['style'] }) {
+diff --git a/src/pages/dashboard/Renderer/Renderer/AiButton/index.test.tsx b/src/pages/dashboard/Renderer/Renderer/AiButton/index.test.tsx
+index 1f547e1..21be0f9 100644
+--- a/src/pages/dashboard/Renderer/Renderer/AiButton/index.test.tsx
++++ b/src/pages/dashboard/Renderer/Renderer/AiButton/index.test.tsx
+@@ -85,7 +85,7 @@ test('opens AI chat with the variable-replaced prompt', () => {
+ test('uses the default label when button text is empty', () => {
+   renderButton({ style: 'capsule', text: '' });
+ 
+-  expect(screen.getByRole('button', { name: 'Nightingale AI' })).toBeInTheDocument();
++  expect(screen.getByRole('button', { name: '枫叶AI' })).toBeInTheDocument();
+ });
+ 
+ test.each([undefined, null])('renders before editor custom fields register (%s) and applies the restored config', (custom) => {
+@@ -94,7 +94,7 @@ test.each([undefined, null])('renders before editor custom fields register (%s)
+   const initialPanel = { ...savedPanel, custom } as unknown as IPanel;
+   const { rerender } = render(<AiButton values={initialPanel} series={[]} />);
+ 
+-  expect(screen.getByRole('button', { name: 'Nightingale AI' })).toBeInTheDocument();
++  expect(screen.getByRole('button', { name: '枫叶AI' })).toBeInTheDocument();
+ 
+   rerender(<AiButton values={savedPanel} series={[]} />);
+   const button = screen.getByRole('button', { name: 'Analyze host' });
+diff --git a/src/pages/dashboard/Renderer/Renderer/AiButton/index.tsx b/src/pages/dashboard/Renderer/Renderer/AiButton/index.tsx
+index f7cdd1d..7ee7e94 100644
+--- a/src/pages/dashboard/Renderer/Renderer/AiButton/index.tsx
++++ b/src/pages/dashboard/Renderer/Renderer/AiButton/index.tsx
+@@ -15,7 +15,7 @@ interface IProps {
+   themeMode?: 'dark';
+ }
+ 
+-const DEFAULT_LABEL = IS_ENT ? 'FlashAI' : 'Nightingale AI';
++const DEFAULT_LABEL = IS_ENT ? 'FlashAI' : '枫叶AI';
+ 
+ const ANTD_BUTTON_TYPES = ['primary', 'default', 'dashed', 'text', 'link'] as const;
+ 
 diff --git a/src/pages/help/NotificationSettings/Webhooks.tsx b/src/pages/help/NotificationSettings/Webhooks.tsx
 index cccc964..5f2bcee 100644
 --- a/src/pages/help/NotificationSettings/Webhooks.tsx

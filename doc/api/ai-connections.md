@@ -1,6 +1,6 @@
 # LLM subscription and Agent connections
 
-Connections are managed inside **Nightingale AI → LLM management**, using the
+Connections are managed inside **枫叶AI → LLM management**, using the
 existing create/edit LLM drawer. Select `Subscription / Agent`, create or select
 a connection, enter a model ID (or `default`), test, and save. Existing API
 configurations and the AI assistant's authorization/tool loop remain in place.

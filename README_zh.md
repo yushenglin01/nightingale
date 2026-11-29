@@ -203,6 +203,6 @@ Cursor 配置里，不要提交到本仓库。
 
 ## 订阅与 Agent 接入
 
-原有 **Nightingale AI → LLM 管理** 支持在同一配置抽屉中选择 API、订阅账号或本地 / 远程 Agent。包含 Codex、Claude Code、Cursor、Gemini、Grok、Kimi、OpenCode、Pi、Hermes、GitHub Copilot、Antigravity（实验性）、ACP、Cursor Cloud、OpenClaw / Hermes Gateway、HTTP 和 Process。
+原有 **枫叶AI → LLM 管理** 支持在同一配置抽屉中选择 API、订阅账号或本地 / 远程 Agent。包含 Codex、Claude Code、Cursor、Gemini、Grok、Kimi、OpenCode、Pi、Hermes、GitHub Copilot、Antigravity（实验性）、ACP、Cursor Cloud、OpenClaw / Hermes Gateway、HTTP 和 Process。
 
 Codex / Claude / Grok 支持在表单中启动官方登录；其他客户端可使用服务器上已登录的 CLI。各平台仍需自己的账号和运行环境，连接测试会验证实际模型访问。安装、接口与限制见 [AI 连接说明](doc/api/ai-connections.md)。
