@@ -129,6 +129,60 @@ func (rt *Router) assistantChatRename(c *gin.Context) {
 	ginx.NewRender(c).Data(chat, nil)
 }
 
+// Model choices have their own column so chat title/activity updates cannot overwrite them.
+func (rt *Router) assistantChatModelGet(c *gin.Context) {
+	var req struct {
+		ChatID string `json:"chat_id"`
+	}
+	ginx.BindJSON(c, &req)
+	if req.ChatID == "" {
+		ginx.Bomb(http.StatusBadRequest, "chat_id is required")
+		return
+	}
+	me := c.MustGet("user").(*models.User)
+	_, err := models.AssistantChatCheckOwner(rt.Ctx, req.ChatID, me.Id)
+	ginx.Dangerous(err)
+	var row models.AssistantChatRow
+	ginx.Dangerous(rt.Ctx.DB.Where("chat_id = ? AND user_id = ?", req.ChatID, me.Id).First(&row).Error)
+	var selection *models.AssistantModelSelection
+	if row.ModelSelection != "" {
+		ginx.Dangerous(json.Unmarshal([]byte(row.ModelSelection), &selection))
+	}
+	ginx.NewRender(c).Data(gin.H{"saved": row.ModelSelection != "", "model_selection": selection}, nil)
+}
+
+func (rt *Router) assistantChatModelSet(c *gin.Context) {
+	var req struct {
+		ChatID         string                          `json:"chat_id"`
+		ModelSelection *models.AssistantModelSelection `json:"model_selection"`
+	}
+	ginx.BindJSON(c, &req)
+	if req.ChatID == "" {
+		ginx.Bomb(http.StatusBadRequest, "chat_id is required")
+		return
+	}
+	me := c.MustGet("user").(*models.User)
+	_, err := models.AssistantChatCheckOwner(rt.Ctx, req.ChatID, me.Id)
+	ginx.Dangerous(err)
+	if req.ModelSelection != nil {
+		agent, err := models.AIAgentGetByUseCase(rt.Ctx, "chat")
+		ginx.Dangerous(err)
+		if _, err := rt.resolveSelectedChatModel(rt.resolveChatLLMConfig(agent), req.ModelSelection); err != nil {
+			ginx.Bomb(http.StatusBadRequest, "%s", err.Error())
+			return
+		}
+	}
+	raw, err := json.Marshal(req.ModelSelection)
+	ginx.Dangerous(err)
+	result := rt.Ctx.DB.Model(&models.AssistantChatRow{}).Where("chat_id = ? AND user_id = ?", req.ChatID, me.Id).Update("model_selection", string(raw))
+	ginx.Dangerous(result.Error)
+	if result.RowsAffected == 0 {
+		_, err := models.AssistantChatCheckOwner(rt.Ctx, req.ChatID, me.Id)
+		ginx.Dangerous(err)
+	}
+	ginx.NewRender(c).Data(gin.H{"saved": true, "model_selection": req.ModelSelection}, nil)
+}
+
 func (rt *Router) assistantChatDel(c *gin.Context) {
 	chatID := c.Param("chatId")
 	me := c.MustGet("user").(*models.User)

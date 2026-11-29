@@ -735,6 +735,8 @@ func (rt *Router) Config(r *gin.Engine) {
 		pages.POST("/assistant/chat/new", rt.auth(), rt.user(), rt.assistantChatNew)
 		pages.GET("/assistant/chat/history", rt.auth(), rt.user(), rt.assistantChatHistory)
 		pages.POST("/assistant/chat/rename", rt.auth(), rt.user(), rt.assistantChatRename)
+		pages.POST("/assistant/chat/model/get", rt.auth(), rt.user(), rt.assistantChatModelGet)
+		pages.POST("/assistant/chat/model/set", rt.auth(), rt.user(), rt.assistantChatModelSet)
 		pages.DELETE("/assistant/chat/:chatId", rt.auth(), rt.user(), rt.assistantChatDel)
 
 		// AI Assistant Message
@@ -982,6 +984,8 @@ func (rt *Router) Config(r *gin.Engine) {
 			service.POST("/assistant/chat/new", rt.serviceUser(), rt.assistantChatNew)
 			service.GET("/assistant/chat/history", rt.serviceUser(), rt.assistantChatHistory)
 			service.POST("/assistant/chat/rename", rt.serviceUser(), rt.assistantChatRename)
+			service.POST("/assistant/chat/model/get", rt.serviceUser(), rt.assistantChatModelGet)
+			service.POST("/assistant/chat/model/set", rt.serviceUser(), rt.assistantChatModelSet)
 			service.DELETE("/assistant/chat/:chatId", rt.serviceUser(), rt.assistantChatDel)
 			service.POST("/assistant/message/new", rt.serviceUser(), rt.assistantMessageNew)
 			service.POST("/assistant/message/detail", rt.serviceUser(), rt.assistantMessageDetail)

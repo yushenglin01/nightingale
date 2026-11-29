@@ -1,8 +1,25 @@
 diff --git a/index.html b/index.html
-index d6d41b0..bc1645f 100644
+index d6d41b0..5b1a500 100644
 --- a/index.html
 +++ b/index.html
-@@ -127,14 +127,5 @@
+@@ -57,7 +57,7 @@
+         height: 60px;
+         background-repeat: no-repeat;
+         background-size: contain;
+-        background-image: url('/image/logo-light.png');
++        background-image: url('/image/starscope-icon.svg');
+       }
+ 
+       @keyframes preloader-fade-in {
+@@ -120,21 +120,12 @@
+     <div class="preloader">
+       <div class="preloader__enter">
+         <div class="preloader__bounce">
+-          <div class="preloader__logo" aria-live="polite" role="status" aria-label="Loading Nightingale"></div>
++          <div class="preloader__logo" aria-live="polite" role="status" aria-label="Loading StarScope"></div>
+         </div>
+       </div>
+     </div>
      <div id="root"></div>
      <div id="hoc-renderer-root"></div>
      <script type="module" src="/src/main.tsx"></script>
@@ -18,7 +35,7 @@ index d6d41b0..bc1645f 100644
    </body>
  </html>
 diff --git a/src/App.tsx b/src/App.tsx
-index 6d1cd94..9ea18dd 100644
+index 6d1cd94..967e8e2 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -35,7 +35,8 @@ import { getN9eConfig } from '@/pages/siteSettings/services';
@@ -31,6 +48,18 @@ index 6d1cd94..9ea18dd 100644
  import { OnboardingActionsProvider, OnboardingActionModals } from '@/components/OnboardingActions';
  import HocRenderer from './components/HocRenderer';
  import HeaderMenu from './components/SideMenu';
+@@ -287,9 +288,9 @@ function App() {
+         }
+         const alertSeverityNames = normalizeAlertSeverityNames(siteInfo?.alert_severity_names);
+         setAlertSeverityNames(alertSeverityNames);
+-        document.title = siteInfo?.page_title || 'Nightingale';
++        document.title = !siteInfo?.page_title || siteInfo.page_title === 'Nightingale' ? '星瞰监控 · StarScope' : siteInfo.page_title;
+         if (iconLink) {
+-          iconLink.href = siteInfo?.favicon_url || `${import.meta.env.BASE_URL}image/favicon.ico`;
++          iconLink.href = siteInfo?.favicon_url || `${import.meta.env.BASE_URL}image/starscope-icon.svg`;
+         }
+         if (siteInfo?.font_family) {
+           document.body.style.fontFamily = siteInfo.font_family;
 @@ -373,7 +374,7 @@ function App() {
    }
  
@@ -116,10 +145,29 @@ index 4f88421..5012f00 100644
        )}
      </div>
 diff --git a/src/components/AiChatNG/ChatPanel.test.tsx b/src/components/AiChatNG/ChatPanel.test.tsx
-index bdeda90..4738f5d 100644
+index bdeda90..04c785b 100644
 --- a/src/components/AiChatNG/ChatPanel.test.tsx
 +++ b/src/components/AiChatNG/ChatPanel.test.tsx
-@@ -54,6 +54,21 @@ jest.mock('./utils', () => {
+@@ -1,7 +1,9 @@
+ /** @jest-environment jsdom */
+ let mockCanAccess = true;
++jest.mock('@/utils/constant', () => ({ IS_ENT: false }));
+ jest.mock('@/components/AiChat/hooks/useFlashAiAccess', () => ({ useCanAccessFlashAiChat: () => mockCanAccess }));
+ beforeEach(() => {
++  localStorage.clear();
+   mockCanAccess = true;
+ });
+ import React from 'react';
+@@ -29,6 +31,8 @@ const getMessageDetail = jest.fn();
+ jest.mock('./services', () => ({
+   createChat: jest.fn(),
+   getMessageHistory: jest.fn(() => Promise.resolve([inProgress])),
++  getChatModel: jest.fn(() => Promise.resolve({ saved: false })),
++  setChatModel: jest.fn(() => Promise.resolve()),
+   getMessageDetail: (...args: unknown[]) => getMessageDetail(...args),
+   sendMessage: jest.fn(),
+   cancelMessage: jest.fn(),
+@@ -54,6 +58,21 @@ jest.mock('./utils', () => {
    };
  });
  
@@ -141,10 +189,56 @@ index bdeda90..4738f5d 100644
  jest.mock('./MessageBlocks', () => ({
    EmptyConversation: () => <div>empty</div>,
    MessageItem: ({ message, isStreaming }: { message: IAiChatMessage; isStreaming: boolean }) => (
-@@ -621,3 +636,88 @@ describe('仪表盘按钮启动', () => {
+@@ -621,3 +640,134 @@ describe('仪表盘按钮启动', () => {
      expect(services.sendMessage.mock.calls.map(([request]: any[]) => request.query.content)).toEqual(['first', 'second']);
    });
  });
++
++test('restores an unsent model change when the same conversation is reopened', async () => {
++  const services = jest.requireMock('./services');
++  const key = 'n9e:assistant:draft:test-account:model:chat-persist';
++  localStorage.removeItem(key);
++  services.getMessageHistory.mockResolvedValue([{ ...pageActionDone, chat_id: 'chat-persist' }]);
++  const props = { chatId: 'chat-persist', draftStoragePrefix: 'n9e:assistant:draft:test-account', queryPageFrom: { url: '/targets' } };
++  const first = render(<ChatPanel {...props} />);
++  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Conversation model' })).not.toBeDisabled());
++  fireEvent.change(screen.getByRole('combobox', { name: 'Conversation model' }), { target: { value: 'model-b' } });
++  first.unmount();
++  render(<ChatPanel {...props} />);
++  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Conversation model' })).toHaveValue('model-b'));
++  localStorage.removeItem(key);
++});
++
++test('restores and sends the saved reasoning level for the conversation', async () => {
++  const services = jest.requireMock('./services');
++  const selection = { config_id: 7, model: 'model-b', reasoning_effort: 'high' };
++  localStorage.setItem('n9e:assistant:draft:test-account:model:chat-reason', JSON.stringify(selection));
++  services.getMessageHistory.mockResolvedValue([{ ...pageActionDone, chat_id: 'chat-reason' }]);
++  services.sendMessage.mockClear();
++  services.sendMessage.mockResolvedValue({ chat_id: 'chat-reason', seq_id: 3 });
++  getMessageDetail.mockResolvedValue({ ...pageActionDone, chat_id: 'chat-reason', seq_id: 3, response: [] });
++  render(<ChatPanel chatId='chat-reason' draftStoragePrefix='n9e:assistant:draft:test-account' queryPageFrom={{ url: '/targets' }} />);
++  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Conversation model' })).toHaveValue('model-b'));
++  fireEvent.change(screen.getByPlaceholderText('input.placeholder'), { target: { value: 'continue' } });
++  fireEvent.keyDown(screen.getByPlaceholderText('input.placeholder'), { key: 'Enter' });
++  await waitFor(() => expect(services.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ query: expect.objectContaining({ model_selection: selection }) })));
++});
++
++test('server selection takes precedence when the same chat opens on another device', async () => {
++  const services = jest.requireMock('./services');
++  const selection = { config_id: 7, model: 'model-b', reasoning_effort: 'high' };
++  localStorage.setItem('n9e:assistant:draft:second-device:model:chat-cross-device', 'null');
++  services.getMessageHistory.mockResolvedValue([{ ...pageActionDone, chat_id: 'chat-cross-device' }]);
++  services.getChatModel.mockResolvedValueOnce({ saved: true, model_selection: selection });
++  services.sendMessage.mockClear();
++  services.sendMessage.mockResolvedValue({ chat_id: 'chat-cross-device', seq_id: 3 });
++  getMessageDetail.mockResolvedValue({ ...pageActionDone, chat_id: 'chat-cross-device', seq_id: 3, response: [] });
++  render(<ChatPanel chatId='chat-cross-device' draftStoragePrefix='n9e:assistant:draft:second-device' queryPageFrom={{ url: '/targets' }} />);
++  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Conversation model' })).toHaveValue('model-b'));
++  fireEvent.change(screen.getByPlaceholderText('input.placeholder'), { target: { value: 'continue' } });
++  fireEvent.keyDown(screen.getByPlaceholderText('input.placeholder'), { key: 'Enter' });
++  await waitFor(() => expect(services.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ query: expect.objectContaining({ model_selection: selection }) })));
++});
 +
 +test('sends the selected model with the next message in the same conversation', async () => {
 +  const services = jest.requireMock('./services');
@@ -231,10 +325,20 @@ index bdeda90..4738f5d 100644
 +  });
 +});
 diff --git a/src/components/AiChatNG/ChatPanel.tsx b/src/components/AiChatNG/ChatPanel.tsx
-index 0d061ca..b59f213 100644
+index 0d061ca..bd3e097 100644
 --- a/src/components/AiChatNG/ChatPanel.tsx
 +++ b/src/components/AiChatNG/ChatPanel.tsx
-@@ -31,6 +31,9 @@ import { normalizeError } from '@/utils/appError';
+@@ -8,7 +8,8 @@ import { CornerDownLeft, SendHorizontal, Square } from 'lucide-react';
+ import { useCanAccessFlashAiChat } from '@/components/AiChat/hooks/useFlashAiAccess';
+ import IconFont from '@/components/IconFont';
+ 
+-import { cancelMessage, createChat, getMessageDetail, getMessageHistory, sendMessage } from './services';
++import { cancelMessage, createChat, getMessageDetail, getMessageHistory, getChatModel, setChatModel, sendMessage } from './services';
++import { IS_ENT } from '@/utils/constant';
+ import { NAME_SPACE } from './constants';
+ import { EmptyConversation, MessageItem } from './MessageBlocks';
+ import {
+@@ -31,6 +32,9 @@ import { normalizeError } from '@/utils/appError';
  import { reportPageError } from '@/utils/pageError';
  
  import './query-dock.less';
@@ -244,7 +348,7 @@ index 0d061ca..b59f213 100644
  
  const POLLING_INTERVAL = 3000;
  const STREAM_RENDER_INTERVAL = 50;
-@@ -41,9 +44,10 @@ export default function ChatPanel(props: IAiChatProps) {
+@@ -41,9 +45,10 @@ export default function ChatPanel(props: IAiChatProps) {
  }
  
  function ChatPanelContent(props: IAiChatProps) {
@@ -256,13 +360,32 @@ index 0d061ca..b59f213 100644
      suggestion,
      chatId,
      queryPageFrom,
-@@ -79,7 +83,15 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -79,7 +84,34 @@ function ChatPanelContent(props: IAiChatProps) {
      const source = queryPageFromRef.current;
      return typeof source === 'function' ? source() : source;
    };
 +  const hostContexts = useRef(new Map<string, HostChatContext | undefined>());
 +  const targetContext = chatId ? hostContexts.current.get(chatId) : readHostContext(currentPageFrom());
    const [activeChat, setActiveChat] = useState<IAiChatHistoryItem>();
++  // Persist an unsent selection per account and conversation on this browser.
++  const modelStorageKey = (id: string) => `${draftStoragePrefix || 'n9e:assistant'}:model:${id}`;
++  const readModelSelection = (id: string): { present: boolean; value?: ModelSelection } => {
++    try {
++      const raw = localStorage.getItem(modelStorageKey(id));
++      if (raw === null) return { present: false };
++      const value = JSON.parse(raw);
++      if (value === null) return { present: true };
++      if (typeof value?.config_id === 'number' && typeof value?.model === 'string' && (value.reasoning_effort === undefined || typeof value.reasoning_effort === 'string')) {
++        return { present: true, value };
++      }
++    } catch {}
++    return { present: false };
++  };
++  const saveModelSelection = (id: string, value?: ModelSelection) => {
++    try {
++      localStorage.setItem(modelStorageKey(id), JSON.stringify(value || null));
++    } catch {}
++  };
 +  const [modelSelection, updateModelSelection] = useState<ModelSelection>();
 +  const modelSelectionRef = useRef<ModelSelection>();
 +  const setModelSelection = useCallback((value?: ModelSelection) => {
@@ -272,26 +395,79 @@ index 0d061ca..b59f213 100644
    const [messages, setMessages] = useState<IAiChatMessage[]>([]);
    const messagesRef = useRef(messages);
    messagesRef.current = messages;
-@@ -98,7 +110,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -98,8 +130,10 @@ function ChatPanelContent(props: IAiChatProps) {
    const turnGenerationRef = useRef(0);
    const pendingTurnRef = useRef<{ scope?: IAiChatTurnScope; locator?: IAiChatMessageLocator; content: string }>();
    const finishingTurnsRef = useRef(new Set<string>());
 -  const [inputValue, setInputValue] = useState('');
 +  const [inputValue, setInputValue, promoteDraft] = usePersistentDraft(draftStoragePrefix ? `${draftStoragePrefix}:${chatId || 'new'}` : undefined);
    const [messagesLoading, setMessagesLoading] = useState(false);
++  const [modelSaving, setModelSaving] = useState(false);
++  const modelSavingRef = useRef(false);
    const [submitting, setSubmitting] = useState(false);
    const [draftHint, setDraftHint] = useState(false);
-@@ -366,7 +378,9 @@ function ChatPanelContent(props: IAiChatProps) {
-         const nextMessages = await getMessageHistory({ chat_id: targetChatId });
+   // The question being sent, shown at once: the server-side message it becomes
+@@ -180,6 +214,26 @@ function ChatPanelContent(props: IAiChatProps) {
+     [onError],
+   );
+ 
++  const handleModelChange = (value?: ModelSelection) => {
++    if (modelSavingRef.current) return;
++    const previous = modelSelectionRef.current;
++    setModelSelection(value);
++    const id = activeChatRef.current?.chat_id || chatId;
++    if (!id) return;
++    modelSavingRef.current = true;
++    setModelSaving(true);
++    void setChatModel(id, value)
++      .then(() => saveModelSelection(id, value))
++      .catch((error) => {
++        if (activeChatRef.current?.chat_id === id) setModelSelection(previous);
++        handleError(error instanceof Error ? error : new Error('Failed to save model selection'));
++      })
++      .finally(() => {
++        modelSavingRef.current = false;
++        setModelSaving(false);
++      });
++  };
++
+   const mergeMessage = useCallback((message: IAiChatMessage) => {
+     setMessages((previous) => upsertMessage(previous, message));
+   }, []);
+@@ -363,10 +417,22 @@ function ChatPanelContent(props: IAiChatProps) {
+       const isLatestRequest = () => requestId === messageLoadRequestRef.current && isCurrentChat(targetChatId);
+       setMessagesLoading(true);
+       try {
+-        const nextMessages = await getMessageHistory({ chat_id: targetChatId });
++        const [nextMessages, serverSelection] = await Promise.all([
++          getMessageHistory({ chat_id: targetChatId }),
++          IS_ENT || shareReadonly ? Promise.resolve(undefined) : getChatModel(targetChatId),
++        ]);
          if (!isLatestRequest()) return;
  
 +        hostContexts.current.set(targetChatId, readHostContext(nextMessages[nextMessages.length - 1]?.query?.page_from));
          setMessages(nextMessages);
-+        setModelSelection(nextMessages[nextMessages.length - 1]?.query?.model_selection);
++        const savedSelection = readModelSelection(targetChatId);
++        setModelSelection(
++          serverSelection?.saved
++            ? serverSelection.model_selection || undefined
++            : savedSelection.present
++            ? savedSelection.value
++            : nextMessages[nextMessages.length - 1]?.query?.model_selection,
++        );
          const previous = activeChatRef.current;
          const nextChat =
            previous?.chat_id === targetChatId
-@@ -438,6 +452,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -420,7 +486,7 @@ function ChatPanelContent(props: IAiChatProps) {
+         }
+       }
+     },
+-    [handleError, isCurrentChat, onChatChange, scrollToBottom, startPolling, syncMessageDetail],
++    [handleError, isCurrentChat, onChatChange, scrollToBottom, shareReadonly, startPolling, syncMessageDetail],
+   );
+ 
+   useEffect(() => {
+@@ -438,6 +504,7 @@ function ChatPanelContent(props: IAiChatProps) {
      if (!chatId && (ownChatIdRef.current || pendingTurnRef.current)) {
        return;
      }
@@ -299,7 +475,7 @@ index 0d061ca..b59f213 100644
      turnGenerationRef.current += 1;
      pendingTurnRef.current?.scope?.cancel();
      pendingTurnRef.current = undefined;
-@@ -495,6 +510,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -495,6 +562,7 @@ function ChatPanelContent(props: IAiChatProps) {
      };
    }, [cancelScheduledStreamRender, cleanupPolling, stopStream, slim]);
  
@@ -307,7 +483,7 @@ index 0d061ca..b59f213 100644
    const initialMessageSentRef = useRef(false);
    const sentContinuationIdsRef = useRef(new Set<string | number>());
    const acceptedChatIdsRef = useRef(new Set<string>());
-@@ -502,8 +518,10 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -502,8 +570,10 @@ function ChatPanelContent(props: IAiChatProps) {
    const createNewChat = useCallback(
      async (generation: number) => {
        try {
@@ -319,16 +495,17 @@ index 0d061ca..b59f213 100644
          ownChatIdRef.current = chat.chat_id;
          activeChatRef.current = chat;
          setActiveChat(chat);
-@@ -520,7 +538,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -520,7 +590,8 @@ function ChatPanelContent(props: IAiChatProps) {
  
    const sendUserMessage = useCallback(
      async (action?: IAiChatAction, overrideContent?: string) => {
 -      if (submitting || pendingTurnRef.current || shareReadonly || !activeRef.current) return;
-+      if (submitting || messagesLoading || pendingTurnRef.current || shareReadonly || !activeRef.current || (chatId && !hostContexts.current.has(chatId))) return;
++      if (submitting || messagesLoading || modelSavingRef.current || pendingTurnRef.current || shareReadonly || !activeRef.current || (chatId && !hostContexts.current.has(chatId)))
++        return;
        const content = (overrideContent ?? inputValue).trim();
        if (!content) return;
  
-@@ -534,7 +552,10 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -534,7 +605,10 @@ function ChatPanelContent(props: IAiChatProps) {
          pendingTurnRef.current = undefined;
          pending.scope?.[how]?.();
        };
@@ -340,15 +517,17 @@ index 0d061ca..b59f213 100644
        setSubmitting(true);
        setPendingContent(content);
        setInputValue('');
-@@ -556,6 +577,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -556,6 +630,9 @@ function ChatPanelContent(props: IAiChatProps) {
          // Lift the id before message/new so the chatId effect sees a stable
          // owned conversation instead of re-entering the !chatId reset path.
          if (!chatId) {
 +          if (draftStoragePrefix) promoteDraft(`${draftStoragePrefix}:${chat.chat_id}`);
++          if (!IS_ENT) await setChatModel(chat.chat_id, selectedModel);
++          saveModelSelection(chat.chat_id, selectedModel);
            onChatChange?.(chat);
          }
  
-@@ -564,9 +586,10 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -564,9 +641,10 @@ function ChatPanelContent(props: IAiChatProps) {
              ? [{ id: initialSkill, name: initialSkill, type: 'skill' as const, skill: { name: initialSkill } }]
              : undefined;
          const query = {
@@ -360,7 +539,7 @@ index 0d061ca..b59f213 100644
            page_from: pageFrom || chat.page_from,
          };
  
-@@ -636,8 +659,12 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -636,8 +714,12 @@ function ChatPanelContent(props: IAiChatProps) {
        activeChat,
        chatId,
        createNewChat,
@@ -373,7 +552,7 @@ index 0d061ca..b59f213 100644
        initialSkill,
        mergeMessage,
        onChatChange,
-@@ -653,11 +680,11 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -653,11 +735,11 @@ function ChatPanelContent(props: IAiChatProps) {
    );
  
    useEffect(() => {
@@ -387,7 +566,7 @@ index 0d061ca..b59f213 100644
  
    const [buttonQueue, setButtonQueue] = useState<Array<{ id: number; content: string }>>([]);
    const seenButtonLaunches = useRef(new Set<number>());
-@@ -675,19 +702,26 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -675,19 +757,26 @@ function ChatPanelContent(props: IAiChatProps) {
  
    useEffect(() => {
      const next = buttonQueue[0];
@@ -418,7 +597,7 @@ index 0d061ca..b59f213 100644
  
    const handleStop = useCallback(() => {
      const pending = pendingTurnRef.current;
-@@ -841,6 +875,23 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -841,6 +930,23 @@ function ChatPanelContent(props: IAiChatProps) {
    return (
      <div className={cn('flex w-full min-h-0', slim ? 'relative' : 'h-full')} {...(slim ? { 'data-ai-surface': 'query-dock' } : {})}>
        <div className='flex w-full min-w-0 flex-1 flex-col'>
@@ -442,20 +621,20 @@ index 0d061ca..b59f213 100644
          <div
            ref={chatBodyRef}
            onPointerDown={onConversationInteract}
-@@ -894,6 +945,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -894,6 +1000,7 @@ function ChatPanelContent(props: IAiChatProps) {
              inputContainerClassName,
            )}
          >
-+          {slim && !shareReadonly && <ModelSelector value={modelSelection} onChange={setModelSelection} disabled={submitting || messagesLoading} active={active} />}
++          {slim && !shareReadonly && <ModelSelector value={modelSelection} onChange={handleModelChange} disabled={submitting || messagesLoading || modelSaving} active={active} />}
            {slim && inputPrefix}
            <div className={slim ? 'ai-query-dock-composer' : 'contents'}>
              <Input.TextArea
-@@ -972,7 +1024,7 @@ function ChatPanelContent(props: IAiChatProps) {
+@@ -972,7 +1079,7 @@ function ChatPanelContent(props: IAiChatProps) {
                </>
              ) : (
                <div className='mt-3 flex items-center justify-between gap-2 px-2 pb-2'>
 -                <div />
-+                {!shareReadonly && <ModelSelector value={modelSelection} onChange={setModelSelection} disabled={submitting || messagesLoading} active={active} />}
++                {!shareReadonly && <ModelSelector value={modelSelection} onChange={handleModelChange} disabled={submitting || messagesLoading || modelSaving} active={active} />}
                  <div className='flex items-center gap-2'>{sendButton}</div>
                </div>
              )}
@@ -3004,6 +3183,23 @@ index 5f05ee8..af6517a 100644
      new_chat: '新建會話',
      sessions: '會話',
      llm_configs: 'LLM 管理',
+diff --git a/src/components/AiChatNG/services.ts b/src/components/AiChatNG/services.ts
+index 217d406..57f2de1 100644
+--- a/src/components/AiChatNG/services.ts
++++ b/src/components/AiChatNG/services.ts
+@@ -41,6 +41,12 @@ export const renameChat = (data: { chat_id: string; title: string }): Promise<vo
+   }).then(() => undefined);
+ };
+ 
++export const getChatModel = (chatId: string): Promise<{ saved: boolean; model_selection?: IAiChatMessage['query']['model_selection'] | null }> =>
++  request(`${apiPrefix}/chat/model/get`, { method: RequestMethod.Post, data: { chat_id: chatId } }).then((res) => res?.[dataPathName]);
++
++export const setChatModel = (chatId: string, modelSelection?: IAiChatMessage['query']['model_selection']): Promise<void> =>
++  request(`${apiPrefix}/chat/model/set`, { method: RequestMethod.Post, data: { chat_id: chatId, model_selection: modelSelection || null } }).then(() => undefined);
++
+ export const sendMessage = (data: IAiChatSendMessageRequest): Promise<IAiChatSendMessageResponse> => {
+   return request(`${apiPrefix}/message/new`, {
+     method: RequestMethod.Post,
 diff --git a/src/components/AiChatNG/types.ts b/src/components/AiChatNG/types.ts
 index 7f7f25f..dad8a8b 100644
 --- a/src/components/AiChatNG/types.ts
@@ -3024,10 +3220,48 @@ index 7f7f25f..dad8a8b 100644
    className?: string;
    inputContainerClassName?: string;
    placeholder?: string;
+diff --git a/src/components/SideMenu/Header.tsx b/src/components/SideMenu/Header.tsx
+index 644a08c..719b2be 100644
+--- a/src/components/SideMenu/Header.tsx
++++ b/src/components/SideMenu/Header.tsx
+@@ -19,14 +19,14 @@ interface Props {
+ const getLogoSrc = (collapsed: boolean, sideMenuBgMode: string, defaultLogos: DefaultLogos, siteInfo?: any) => {
+   if (!collapsed) {
+     if (sideMenuBgMode === 'light') {
+-      return siteInfo?.light_menu_big_logo_url || defaultLogos.light_menu_big_logo_url || '/image/logo-light-l.png';
++      return siteInfo?.light_menu_big_logo_url || defaultLogos.light_menu_big_logo_url || '/image/starscope-logo.svg';
+     }
+-    return siteInfo?.menu_big_logo_url || defaultLogos.menu_big_logo_url || '/image/logo-l.png';
++    return siteInfo?.menu_big_logo_url || defaultLogos.menu_big_logo_url || '/image/starscope-logo.svg';
+   }
+   if (sideMenuBgMode === 'light') {
+-    return siteInfo?.light_menu_small_logo_url || defaultLogos.light_menu_small_logo_url || '/image/logo-light.png';
++    return siteInfo?.light_menu_small_logo_url || defaultLogos.light_menu_small_logo_url || '/image/starscope-icon.svg';
+   }
+-  return siteInfo?.menu_small_logo_url || defaultLogos.menu_small_logo_url || '/image/logo.png';
++  return siteInfo?.menu_small_logo_url || defaultLogos.menu_small_logo_url || '/image/starscope-icon.svg';
+ };
+ 
+ export default function SideMenuHeader(props: Props) {
 diff --git a/src/components/SideMenu/index.tsx b/src/components/SideMenu/index.tsx
-index 635bdb4..d02fe5a 100644
+index 635bdb4..ddebbfd 100644
 --- a/src/components/SideMenu/index.tsx
 +++ b/src/components/SideMenu/index.tsx
+@@ -119,10 +119,10 @@ const SideMenu = (props: SideMenuProps) => {
+   const {
+     topExtra,
+     defaultLogos = {
+-      light_menu_big_logo_url: '/image/logo-light-l.png',
+-      light_menu_small_logo_url: '/image/logo-light.png',
+-      menu_big_logo_url: '/image/logo-l.png',
+-      menu_small_logo_url: '/image/logo.png',
++      light_menu_big_logo_url: '/image/starscope-logo.svg',
++      light_menu_small_logo_url: '/image/starscope-icon.svg',
++      menu_big_logo_url: '/image/starscope-logo.svg',
++      menu_small_logo_url: '/image/starscope-icon.svg',
+     },
+     getMenuList = getCurrentMenuList,
+     onMenuClick,
 @@ -214,6 +214,7 @@ const SideMenu = (props: SideMenuProps) => {
          }
          const filteredChildren = menu.children
@@ -4075,7 +4309,7 @@ index a1897c3..28bb234 100644
      ai_config_llm_configs: 'LLM 管理',
      ai_config_skills: 'Skill 管理',
 diff --git a/src/components/SideMenu/menu.tsx b/src/components/SideMenu/menu.tsx
-index 84e57b7..84f196d 100644
+index 84e57b7..ee74539 100644
 --- a/src/components/SideMenu/menu.tsx
 +++ b/src/components/SideMenu/menu.tsx
 @@ -127,6 +127,10 @@ export const getMenuList = (embeddedProductMenu: MenuItem[] = [], hideDeprecated
@@ -4089,6 +4323,17 @@ index 84e57b7..84f196d 100644
        ],
      },
      {
+@@ -189,10 +193,6 @@ export const getMenuList = (embeddedProductMenu: MenuItem[] = [], hideDeprecated
+           key: '/system/alerting-engines',
+           label: 'menu.alert_servers',
+         },
+-        {
+-          key: '/system/version',
+-          label: 'menu.about',
+-        },
+       ],
+     },
+   ];
 diff --git a/src/components/pageLayout/PageLayoutWithTabs/DocLink.test.ts b/src/components/pageLayout/PageLayoutWithTabs/DocLink.test.ts
 index 51cf90b..938f865 100644
 --- a/src/components/pageLayout/PageLayoutWithTabs/DocLink.test.ts
@@ -4117,34 +4362,67 @@ index 51cf90b..938f865 100644
  
    it('falls back to the language suffix when n9e.github.io has no matching page', () => {
 diff --git a/src/components/pageLayout/PageLayoutWithTabs/index.tsx b/src/components/pageLayout/PageLayoutWithTabs/index.tsx
-index e538400..a105ab1 100644
+index e538400..1101dd3 100644
 --- a/src/components/pageLayout/PageLayoutWithTabs/index.tsx
 +++ b/src/components/pageLayout/PageLayoutWithTabs/index.tsx
-@@ -14,12 +14,12 @@
+@@ -14,21 +14,17 @@
   * limitations under the License.
   *
   */
 -import React, { ReactNode, useContext, useState, useEffect, useLayoutEffect } from 'react';
-+import React, { ReactNode, useContext, useState, useEffect } from 'react';
++import React, { ReactNode, useState, useEffect } from 'react';
  import { useHistory, useLocation } from 'react-router-dom';
  import querystring from 'query-string';
- import { useTranslation } from 'react-i18next';
- import { Space, Button } from 'antd';
+-import { useTranslation } from 'react-i18next';
+-import { Space, Button } from 'antd';
 -import { RollbackOutlined, HistoryOutlined, GithubOutlined, CalendarOutlined } from '@ant-design/icons';
-+import { RollbackOutlined, GithubOutlined } from '@ant-design/icons';
++import { Space } from 'antd';
++import { RollbackOutlined } from '@ant-design/icons';
  
  import AdvancedWrap, { License } from '@/components/AdvancedWrap';
- import { CommonStateContext } from '@/App';
-@@ -72,7 +72,7 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
-   docButtonText,
-   headerCenter,
- }) => {
+-import { CommonStateContext } from '@/App';
+-import { IS_ENT, IS_PLUS } from '@/utils/constant';
+ import { findMenuByPath, getCurrentMenuList } from '@/components/SideMenu/utils';
+ import { MenuMatchResult } from '@/components/SideMenu/types';
+ import FlashAiButton from '@/components/AiChatNG/FlashAiButton';
+ 
+-import DocLink, { getProductDocumentLink } from './DocLink';
+ import PageDocLink, { shouldShowPageDocLink } from './PageDocLink';
+ import { TabMenu } from './TabMenu';
+ import Version from '../Version';
+@@ -57,30 +53,13 @@ interface IPageLayoutProps {
+   headerCenter?: ReactNode;
+ }
+ 
+-const PageLayout: React.FC<IPageLayoutProps> = ({
+-  icon,
+-  title,
+-  rightArea,
+-  introIcon,
+-  children,
+-  customArea,
+-  showBack,
+-  backPath,
+-  doc,
+-  productDocLink,
+-  tabGroup,
+-  docButtonText,
+-  headerCenter,
+-}) => {
 -  const { t, i18n } = useTranslation('pageLayout');
-+  const { t } = useTranslation('pageLayout');
++const PageLayout: React.FC<IPageLayoutProps> = ({ icon, title, rightArea, introIcon, children, customArea, showBack, backPath, doc, tabGroup, docButtonText, headerCenter }) => {
    const history = useHistory();
    const location = useLocation();
    const query = querystring.parse(location.search);
-@@ -89,21 +89,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
+-  const { siteInfo } = useContext(CommonStateContext);
+   const embed = localStorage.getItem('embed') === '1' && window.self !== window.top;
+   const [currentMenu, setCurrentMenu] = useState<MenuMatchResult | null>(null);
+   const menuList = getCurrentMenuList();
+-  const documentUrl = getProductDocumentLink({ productDocLink, doc, siteDocumentUrl: siteInfo?.document_url });
+ 
+   useEffect(() => {
+     const result = findMenuByPath(location.pathname, menuList);
+@@ -89,21 +68,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
      }
    }, [location.pathname]);
  
@@ -4166,7 +4444,7 @@ index e538400..a105ab1 100644
    return (
      <div className={'page-wrapper'}>
        {!embed && (
-@@ -149,11 +134,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
+@@ -149,30 +113,8 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
                    <span className='page-layout-intro-container'>{introIcon}</span>
                    <div className='page-header-action-group'>
                      <Version />
@@ -4177,11 +4455,12 @@ index e538400..a105ab1 100644
 -                    )}
                      <FlashAiButton />
                      {rightArea}
-                     <DocLink link={documentUrl} />
-@@ -162,17 +142,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
-                         {t('submit_issue')}
-                       </Button>
-                     )}
+-                    <DocLink link={documentUrl} />
+-                    {!IS_ENT && !IS_PLUS && (
+-                      <Button className='text-hint text-[11px]' target='_blank' href='https://github.com/ccfos/nightingale/issues' size='small' icon={<GithubOutlined />}>
+-                        {t('submit_issue')}
+-                      </Button>
+-                    )}
 -                    {!IS_ENT && !IS_PLUS && ['zh_CN', 'zh_HK'].includes(i18n.language) && (
 -                      <Button
 -                        className='text-hint text-[11px]'
@@ -7044,7 +7323,7 @@ index d1ab01e..9dd1c20 100644
 -  actionLabelKey: 'aiAssistant.action',
 -};
 diff --git a/src/pages/landing/locale/en_US.ts b/src/pages/landing/locale/en_US.ts
-index 9e024ad..eb713b2 100644
+index 9e024ad..9ede4f1 100644
 --- a/src/pages/landing/locale/en_US.ts
 +++ b/src/pages/landing/locale/en_US.ts
 @@ -1,5 +1,6 @@
@@ -7133,8 +7412,12 @@ index 9e024ad..eb713b2 100644
    },
    quickStart: {
      title: 'Quick Start',
-@@ -122,12 +66,6 @@ const en_US = {
-       links: ['What built-in skills does Nightingale have?', 'How to use Agents to analyze alerts?'],
+@@ -119,15 +63,9 @@ const en_US = {
+     ai: {
+       title: 'AI Intelligence',
+       description: 'LLM and agents',
+-      links: ['What built-in skills does Nightingale have?', 'How to use Agents to analyze alerts?'],
++      links: ['What built-in skills does StarScope have?', 'How to use Agents to analyze alerts?'],
      },
    },
 -  aiAssistant: {
@@ -7147,7 +7430,7 @@ index 9e024ad..eb713b2 100644
  
  export default en_US;
 diff --git a/src/pages/landing/locale/es_ES.ts b/src/pages/landing/locale/es_ES.ts
-index 9649ba2..b5ba3c0 100644
+index 9649ba2..92fb4dd 100644
 --- a/src/pages/landing/locale/es_ES.ts
 +++ b/src/pages/landing/locale/es_ES.ts
 @@ -1,199 +1,113 @@
@@ -7413,7 +7696,7 @@ index 9649ba2..b5ba3c0 100644
 +    ai: {
 +      title: 'Inteligencia artificial',
 +      description: 'Modelos de lenguaje y agentes',
-+      links: ['¿Qué skills trae Nightingale?', '¿Cómo se usa un agente para analizar alertas automáticamente?'],
++      links: ['¿Qué skills trae StarScope?', '¿Cómo se usa un agente para analizar alertas automáticamente?'],
      },
 -    "ai": {
 -      "title": "Inteligencia artificial",
@@ -7439,7 +7722,7 @@ index 9649ba2..b5ba3c0 100644
  
  export default es_ES;
 diff --git a/src/pages/landing/locale/fr_FR.ts b/src/pages/landing/locale/fr_FR.ts
-index 250d5d6..d898772 100644
+index 250d5d6..d0275e1 100644
 --- a/src/pages/landing/locale/fr_FR.ts
 +++ b/src/pages/landing/locale/fr_FR.ts
 @@ -1,199 +1,113 @@
@@ -7705,7 +7988,7 @@ index 250d5d6..d898772 100644
 +    ai: {
 +      title: 'Intelligence artificielle',
 +      description: 'Grands modèles et agents',
-+      links: ['Quels skills Nightingale propose-t-il ?', 'Comment faire analyser les alertes automatiquement par un agent ?'],
++      links: ['Quels skills StarScope propose-t-il ?', 'Comment faire analyser les alertes automatiquement par un agent ?'],
      },
 -    "ai": {
 -      "title": "Intelligence artificielle",
@@ -7731,7 +8014,7 @@ index 250d5d6..d898772 100644
  
  export default fr_FR;
 diff --git a/src/pages/landing/locale/id_ID.ts b/src/pages/landing/locale/id_ID.ts
-index 62e5c49..4db52e7 100644
+index 62e5c49..a61b2ae 100644
 --- a/src/pages/landing/locale/id_ID.ts
 +++ b/src/pages/landing/locale/id_ID.ts
 @@ -1,199 +1,113 @@
@@ -7997,7 +8280,7 @@ index 62e5c49..4db52e7 100644
 +    ai: {
 +      title: 'Kecerdasan AI',
 +      description: 'Model bahasa besar dan agen',
-+      links: ['Skill apa saja yang sudah ada di Nightingale?', 'Bagaimana cara memakai agen untuk menganalisis alert secara otomatis?'],
++      links: ['Skill apa saja yang sudah ada di StarScope?', 'Bagaimana cara memakai agen untuk menganalisis alert secara otomatis?'],
      },
 -    "ai": {
 -      "title": "Kecerdasan AI",
@@ -8023,7 +8306,7 @@ index 62e5c49..4db52e7 100644
  
  export default id_ID;
 diff --git a/src/pages/landing/locale/ja_JP.ts b/src/pages/landing/locale/ja_JP.ts
-index f155c7d..e1c11a6 100644
+index f155c7d..beae961 100644
 --- a/src/pages/landing/locale/ja_JP.ts
 +++ b/src/pages/landing/locale/ja_JP.ts
 @@ -1,5 +1,6 @@
@@ -8100,8 +8383,12 @@ index f155c7d..e1c11a6 100644
    },
    quickStart: {
      title: 'クイックスタート',
-@@ -110,12 +66,6 @@ const ja_JP = {
-       links: ['Nightingale にはどんな組み込みスキルがありますか？', 'エージェントでアラートを分析するには？'],
+@@ -107,15 +63,9 @@ const ja_JP = {
+     ai: {
+       title: 'AI インテリジェンス',
+       description: 'LLM とエージェント',
+-      links: ['Nightingale にはどんな組み込みスキルがありますか？', 'エージェントでアラートを分析するには？'],
++      links: ['StarScope にはどんな組み込みスキルがありますか？', 'エージェントでアラートを分析するには？'],
      },
    },
 -  aiAssistant: {
@@ -8114,7 +8401,7 @@ index f155c7d..e1c11a6 100644
  
  export default ja_JP;
 diff --git a/src/pages/landing/locale/ko_KR.ts b/src/pages/landing/locale/ko_KR.ts
-index 365bb50..6ae4f4e 100644
+index 365bb50..88ed01d 100644
 --- a/src/pages/landing/locale/ko_KR.ts
 +++ b/src/pages/landing/locale/ko_KR.ts
 @@ -1,199 +1,113 @@
@@ -8380,7 +8667,7 @@ index 365bb50..6ae4f4e 100644
 +    ai: {
 +      title: 'AI 지능화',
 +      description: 'LLM과 에이전트',
-+      links: ['Nightingale에는 어떤 스킬이 들어 있나요?', '에이전트로 알림을 자동으로 분석하려면 어떻게 하나요?'],
++      links: ['StarScope에는 어떤 스킬이 들어 있나요?', '에이전트로 알림을 자동으로 분석하려면 어떻게 하나요?'],
      },
 -    "ai": {
 -      "title": "AI 지능화",
@@ -8406,7 +8693,7 @@ index 365bb50..6ae4f4e 100644
  
  export default ko_KR;
 diff --git a/src/pages/landing/locale/pt_BR.ts b/src/pages/landing/locale/pt_BR.ts
-index 2850113..93179e5 100644
+index 2850113..2f16b04 100644
 --- a/src/pages/landing/locale/pt_BR.ts
 +++ b/src/pages/landing/locale/pt_BR.ts
 @@ -1,199 +1,113 @@
@@ -8672,7 +8959,7 @@ index 2850113..93179e5 100644
 +    ai: {
 +      title: 'Inteligência artificial',
 +      description: 'Modelos de linguagem e agentes',
-+      links: ['Quais skills o Nightingale já traz?', 'Como usar um agente para analisar alertas automaticamente?'],
++      links: ['Quais skills o StarScope já traz?', 'Como usar um agente para analisar alertas automaticamente?'],
      },
 -    "ai": {
 -      "title": "Inteligência artificial",
@@ -8698,7 +8985,7 @@ index 2850113..93179e5 100644
  
  export default pt_BR;
 diff --git a/src/pages/landing/locale/ru_RU.ts b/src/pages/landing/locale/ru_RU.ts
-index eaf0d8b..b27ff9c 100644
+index eaf0d8b..78a2739 100644
 --- a/src/pages/landing/locale/ru_RU.ts
 +++ b/src/pages/landing/locale/ru_RU.ts
 @@ -1,5 +1,6 @@
@@ -8775,8 +9062,12 @@ index eaf0d8b..b27ff9c 100644
    },
    quickStart: {
      title: 'Быстрый старт',
-@@ -110,12 +66,6 @@ const ru_RU = {
-       links: ['Какие встроенные навыки есть у Nightingale?', 'Как использовать агентов для анализа алертов?'],
+@@ -107,15 +63,9 @@ const ru_RU = {
+     ai: {
+       title: 'AI-интеллект',
+       description: 'LLM и агенты',
+-      links: ['Какие встроенные навыки есть у Nightingale?', 'Как использовать агентов для анализа алертов?'],
++      links: ['Какие встроенные навыки есть у StarScope?', 'Как использовать агентов для анализа алертов?'],
      },
    },
 -  aiAssistant: {
@@ -8789,7 +9080,7 @@ index eaf0d8b..b27ff9c 100644
  
  export default ru_RU;
 diff --git a/src/pages/landing/locale/zh_CN.ts b/src/pages/landing/locale/zh_CN.ts
-index 43c30af..1b5752e 100644
+index 43c30af..a6ecbce 100644
 --- a/src/pages/landing/locale/zh_CN.ts
 +++ b/src/pages/landing/locale/zh_CN.ts
 @@ -1,5 +1,6 @@
@@ -8878,8 +9169,12 @@ index 43c30af..1b5752e 100644
    },
    quickStart: {
      title: '快速上手',
-@@ -122,12 +66,6 @@ const zh_CN = {
-       links: ['夜莺有哪些内置技能？', '如何使用 Agent 自动分析告警？'],
+@@ -119,15 +63,9 @@ const zh_CN = {
+     ai: {
+       title: 'AI 智能化',
+       description: '大模型与智能体',
+-      links: ['夜莺有哪些内置技能？', '如何使用 Agent 自动分析告警？'],
++      links: ['星瞰监控有哪些内置技能？', '如何使用 Agent 自动分析告警？'],
      },
    },
 -  aiAssistant: {
@@ -8983,10 +9278,10 @@ index 9f11ab6..0f65c14 100644
  
  export default zh_HK;
 diff --git a/src/pages/login/index.tsx b/src/pages/login/index.tsx
-index 71e0db4..57d3b60 100644
+index 71e0db4..e3412e2 100644
 --- a/src/pages/login/index.tsx
 +++ b/src/pages/login/index.tsx
-@@ -206,9 +206,6 @@ export default function Login() {
+@@ -206,13 +206,10 @@ export default function Login() {
  
    return (
      <div className='login-warp'>
@@ -8996,6 +9291,11 @@ index 71e0db4..57d3b60 100644
        <div className='login-panel'>
          <div className='login-main  integration'>
            <div className='login-title'>
+-            <img src={siteInfo?.login_page_logo_url || '/image/login-logo.png'} style={{ width: '120px' }} />
++            <img src={siteInfo?.login_page_logo_url || '/image/starscope-logo.svg'} style={{ width: '120px' }} />
+           </div>
+           <Form form={form} layout='vertical' requiredMark={true}>
+             <Form.Item
 diff --git a/src/pages/login/login.less b/src/pages/login/login.less
 index e46709e..4553c3c 100644
 --- a/src/pages/login/login.less
@@ -9485,6 +9785,22 @@ index 3d5ce86..47a0e16 100644
  export function initFlashcatFrom({ getLanguage, isEnt = false }: InitFlashcatFromOptions = {}) {
    const rewriteLink = (e: Event) => {
      const target = e.target as Element | null;
+diff --git a/public/image/starscope-icon.svg b/public/image/starscope-icon.svg
+new file mode 100644
+index 0000000..966fb77
+--- /dev/null
++++ b/public/image/starscope-icon.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#6653bd"/><path d="M20 7l2.8 8.8L32 19l-9.2 3.2L20 31l-2.8-8.8L8 19l9.2-3.2z" fill="white"/><circle cx="30" cy="9" r="2" fill="#b7a8ff"/></svg>
+\ No newline at end of file
+diff --git a/public/image/starscope-logo.svg b/public/image/starscope-logo.svg
+new file mode 100644
+index 0000000..bfc17c3
+--- /dev/null
++++ b/public/image/starscope-logo.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40"><rect width="40" height="40" rx="12" fill="#6653bd"/><path d="M20 7l2.8 8.8L32 19l-9.2 3.2L20 31l-2.8-8.8L8 19l9.2-3.2z" fill="white"/><circle cx="30" cy="9" r="2" fill="#b7a8ff"/><text x="48" y="27" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#8b79e6">星瞰监控</text></svg>
+\ No newline at end of file
 diff --git a/scripts/check-ai-config-types.cjs b/scripts/check-ai-config-types.cjs
 new file mode 100644
 index 0000000..eef43fb
